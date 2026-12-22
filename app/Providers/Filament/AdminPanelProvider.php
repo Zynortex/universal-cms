@@ -59,8 +59,10 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
             ]);
 
+        $modules = app(ModuleManager::class);
+
         // Каждый включённый модуль добавляет свои разделы админки из src/Filament.
-        foreach (app(ModuleManager::class)->enabled() as $module) {
+        foreach (array_diff_key($modules->enabled(), $modules->failures()) as $module) {
             $namespace = $module->namespace().'Filament\\';
 
             foreach (['Resources', 'Pages', 'Widgets'] as $type) {

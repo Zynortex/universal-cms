@@ -58,7 +58,11 @@ class Modules extends Page implements HasTable
                     'description' => $module->description(),
                     'enabled' => $this->manager()->isEnabled($module->name),
                     'core' => $module->isCore(),
-                    'problems' => implode('; ', $this->manager()->compatibilityProblems($module)),
+                    'failed' => isset($this->manager()->failures()[$module->name]),
+                    'problems' => implode('; ', array_filter([
+                        ...$this->manager()->compatibilityProblems($module),
+                        $this->manager()->failures()[$module->name] ?? null,
+                    ])),
                 ])
                 ->all())
             ->columns([
@@ -70,8 +74,16 @@ class Modules extends Page implements HasTable
                 TextColumn::make('enabled')
                     ->label('Состояние')
                     ->badge()
-                    ->formatStateUsing(fn (bool $state) => $state ? 'Включён' : 'Выключен')
-                    ->color(fn (bool $state) => $state ? 'success' : 'gray'),
+                    ->formatStateUsing(fn (bool $state, array $record) => match (true) {
+                        $record['failed'] => 'Ошибка загрузки',
+                        $state => 'Включён',
+                        default => 'Выключен',
+                    })
+                    ->color(fn (bool $state, array $record) => match (true) {
+                        $record['failed'] => 'danger',
+                        $state => 'success',
+                        default => 'gray',
+                    }),
                 TextColumn::make('problems')
                     ->label('Совместимость')
                     ->placeholder('OK')

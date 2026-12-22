@@ -32,6 +32,9 @@ class ModuleManager
     /** @var array<string, true> */
     protected array $registered = [];
 
+    /** @var array<string, string> модули, которые не удалось загрузить: имя => причина */
+    protected array $failures = [];
+
     public function __construct(
         protected Application $app,
         protected Hooks $hooks,
@@ -121,11 +124,46 @@ class ModuleManager
         return $enabled;
     }
 
-    /** Подключает автозагрузку и сервис-провайдеры всех включённых модулей. */
+    /**
+     * Подключает автозагрузку и сервис-провайдеры всех включённых модулей. Модуль с ошибкой
+     * пропускается: он не должен ронять сайт и админку, где его можно отключить.
+     */
     public function registerEnabled(): void
     {
         foreach ($this->enabled() as $module) {
-            $this->register($module);
+            $this->isolate($module, function () use ($module): void {
+                // Провайдер загружается позже, вместе с приложением, поэтому ошибки его boot() ловим отдельно.
+                $this->app->bindMethod(
+                    [$module->provider() ?? ModuleServiceProvider::class, 'boot'],
+                    fn (ModuleServiceProvider $provider) => $this->isolate($provider->module(), $provider->boot(...)),
+                );
+
+                $this->register($module);
+            });
+        }
+    }
+
+    /** @return array<string, string> включённые модули, которые не удалось загрузить: имя => причина */
+    public function failures(): array
+    {
+        return $this->failures;
+    }
+
+    /** Выполняет шаг загрузки модуля. Ошибку пишет в лог и запоминает, чтобы показать её в админке. */
+    protected function isolate(Module $module, callable $step): void
+    {
+        // Без своей зависимости модуль работать не может.
+        if ($failed = array_intersect_key($this->failures, $module->dependencies())) {
+            $this->failures[$module->name] = 'не загружен модуль '.implode(', ', array_keys($failed));
+
+            return;
+        }
+
+        try {
+            $step();
+        } catch (Throwable $e) {
+            $this->failures[$module->name] = $e->getMessage();
+            report(new RuntimeException("Модуль {$module->name} не загружен: {$e->getMessage()}", previous: $e));
         }
     }
 
