@@ -175,10 +175,11 @@ class ModuleManager
 
     /**
      * Проблемы, из-за которых модуль нельзя включить. Пустой массив — можно.
+     * Если модуль пока только устанавливают, его зависимости могут быть ещё выключены.
      *
      * @return array<int, string>
      */
-    public function compatibilityProblems(Module $module): array
+    public function compatibilityProblems(Module $module, bool $dependenciesEnabled = true): array
     {
         $problems = [];
 
@@ -193,7 +194,7 @@ class ModuleManager
                 $problems[] = "не установлен модуль {$name}";
             } elseif (! Semver::satisfies($dependency->version(), $constraint)) {
                 $problems[] = "нужен модуль {$name} {$constraint}, установлен {$dependency->version()}";
-            } elseif (! $this->isEnabled($name)) {
+            } elseif ($dependenciesEnabled && ! $this->isEnabled($name)) {
                 $problems[] = "сначала включите модуль {$name}";
             }
         }
@@ -282,7 +283,8 @@ class ModuleManager
 
     /**
      * Устанавливает или обновляет модуль из zip-архива. Архив должен содержать
-     * module.json в корне или в единственной папке верхнего уровня.
+     * module.json в корне или в единственной папке верхнего уровня. Если новую версию
+     * поставить не удалось, остаётся прежняя.
      */
     public function installFromZip(string $zipPath): Module
     {
@@ -306,40 +308,107 @@ class ModuleManager
         File::ensureDirectoryExists($tmp);
 
         try {
-            $zip->extractTo($tmp);
+            $extracted = $zip->extractTo($tmp);
             $zip->close();
+
+            if (! $extracted) {
+                throw new RuntimeException('Не удалось распаковать архив');
+            }
 
             $root = $this->findManifestRoot($tmp);
             $module = Module::fromPath($root);
-            $target = $this->path.DIRECTORY_SEPARATOR.$module->name;
             $existing = $this->find($module->name);
 
             if ($existing && version_compare($module->version(), $existing->version(), '<=')) {
                 throw new RuntimeException("Модуль {$module->title()} версии {$existing->version()} уже установлен");
             }
 
-            File::ensureDirectoryExists($this->path);
-            File::deleteDirectory($target);
-
-            // rename() не работает между разными дисками, тогда копируем.
-            if (! File::moveDirectory($root, $target) && ! File::copyDirectory($root, $target)) {
-                throw new RuntimeException('Не удалось скопировать файлы модуля');
+            if ($problems = $this->compatibilityProblems($module, dependenciesEnabled: $this->isEnabled($module->name))) {
+                throw new RuntimeException("Нельзя установить модуль {$module->title()}: ".implode('; ', $problems));
             }
+
+            $module = $this->replaceFiles($module, $root);
         } finally {
             File::deleteDirectory($tmp);
-        }
-
-        $this->modules = null;
-        $module = $this->get($module->name);
-
-        if ($existing && $this->isEnabled($module->name)) {
-            $this->migrate($module);
-            ModuleRecord::query()->where('name', $module->name)->update(['version' => $module->version()]);
         }
 
         $this->flush();
 
         return $module;
+    }
+
+    /**
+     * Ставит файлы новой версии модуля на место старых и применяет её миграции, если модуль включён.
+     * Старая папка до конца хранится рядом и при любой ошибке возвращается на место.
+     */
+    protected function replaceFiles(Module $module, string $source): Module
+    {
+        $target = $this->path.DIRECTORY_SEPARATOR.$module->name;
+        // Папки с точкой в начале all() не видит, поэтому копия не считается отдельным модулем.
+        $backup = $this->path.DIRECTORY_SEPARATOR.'.'.$module->name.'-backup-'.Str::random(8);
+        $enabled = $this->isEnabled($module->name);
+        $hasBackup = is_dir($target);
+        $batch = null;
+
+        File::ensureDirectoryExists($this->path);
+
+        if ($hasBackup && ! File::moveDirectory($target, $backup)) {
+            throw new RuntimeException('Не удалось сделать резервную копию модуля, прежняя версия не изменена');
+        }
+
+        try {
+            // rename() не работает между разными дисками, тогда копируем.
+            if (! File::moveDirectory($source, $target) && ! File::copyDirectory($source, $target)) {
+                throw new RuntimeException('не удалось скопировать файлы');
+            }
+
+            $this->modules = null;
+            $module = $this->get($module->name);
+
+            if ($enabled) {
+                $batch = $this->app->make('migration.repository')->getNextBatchNumber();
+                $this->migrate($module);
+                ModuleRecord::query()->where('name', $module->name)->update(['version' => $module->version()]);
+            }
+        } catch (Throwable $e) {
+            $this->rollbackBatch($module, $batch);
+
+            File::deleteDirectory($target);
+            $this->modules = null;
+
+            if ($hasBackup && ! File::moveDirectory($backup, $target)) {
+                throw new RuntimeException("Модуль {$module->title()} не обновлён: {$e->getMessage()}. Прежняя версия осталась в папке {$backup}, верните её вручную", previous: $e);
+            }
+
+            throw new RuntimeException(
+                "Модуль {$module->title()} не установлен: {$e->getMessage()}".($hasBackup ? '. Возвращена прежняя версия' : ''),
+                previous: $e,
+            );
+        }
+
+        File::deleteDirectory($backup);
+
+        return $module;
+    }
+
+    /** Откатывает миграции модуля, которые успели выполниться в указанном пакете. */
+    protected function rollbackBatch(Module $module, ?int $batch): void
+    {
+        if ($batch === null || ! is_dir($module->path('database/migrations'))) {
+            return;
+        }
+
+        try {
+            Artisan::call('migrate:rollback', [
+                '--batch' => $batch,
+                '--path' => $module->path('database/migrations'),
+                '--realpath' => true,
+                '--force' => true,
+            ]);
+        } catch (Throwable $e) {
+            // Файлы прежней версии нужно вернуть, даже если откат миграций не удался.
+            report($e);
+        }
     }
 
     /** @return array<int, string> включённые модули, которые зависят от $name */
