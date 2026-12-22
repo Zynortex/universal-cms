@@ -3,14 +3,18 @@
 namespace Tests\Feature;
 
 use App\Cms\Hooks;
+use App\Cms\Install\Installer;
 use App\Cms\Modules\ModuleManager;
 use App\Models\ModuleRecord;
+use Filament\Facades\Filament;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
+use Modules\BadBoot\Filament\Resources\WidgetResource;
+use Modules\Blog\Filament\Resources\Posts\PostResource;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -51,6 +55,50 @@ class ModuleIsolationTest extends TestCase
                 {
                     throw new RuntimeException('Ошибка в bootModule');
                 }
+            }
+            PHP);
+
+        // Раздел админки сам по себе исправен, но модуль, которому он принадлежит, не загрузился.
+        $files->ensureDirectoryExists($this->path.'/bad-boot/src/Filament/Resources/Pages');
+        $files->put($this->path.'/bad-boot/src/Filament/Resources/WidgetResource.php', <<<'PHP'
+            <?php
+
+            namespace Modules\BadBoot\Filament\Resources;
+
+            use App\Models\User;
+            use Filament\Resources\Resource;
+            use Modules\BadBoot\Filament\Resources\Pages\ListWidgets;
+
+            class WidgetResource extends Resource
+            {
+                protected static ?string $model = User::class;
+
+                protected static ?string $slug = 'bad-boot-items';
+
+                protected static ?string $navigationLabel = 'Раздел сломанного модуля';
+
+                public static function canAccess(): bool
+                {
+                    return true;
+                }
+
+                public static function getPages(): array
+                {
+                    return ['index' => ListWidgets::route('/')];
+                }
+            }
+            PHP);
+        $files->put($this->path.'/bad-boot/src/Filament/Resources/Pages/ListWidgets.php', <<<'PHP'
+            <?php
+
+            namespace Modules\BadBoot\Filament\Resources\Pages;
+
+            use Filament\Resources\Pages\ListRecords;
+            use Modules\BadBoot\Filament\Resources\WidgetResource;
+
+            class ListWidgets extends ListRecords
+            {
+                protected static string $resource = WidgetResource::class;
             }
             PHP);
 
@@ -114,6 +162,17 @@ class ModuleIsolationTest extends TestCase
             ->assertDontSee('Не удалось загрузить модули');
     }
 
+    public function test_admin_has_no_sections_of_module_that_failed_to_boot(): void
+    {
+        $this->actingAs($this->admin())->get('/admin')
+            ->assertOk()
+            ->assertSee('Рубрики блога')
+            ->assertDontSee('Раздел сломанного модуля');
+
+        $this->assertNotContains(WidgetResource::class, Filament::getPanel('admin')->getResources());
+        $this->assertContains(PostResource::class, Filament::getPanel('admin')->getResources());
+    }
+
     public function test_module_error_is_logged_with_module_name(): void
     {
         Exceptions::fake();
@@ -122,6 +181,21 @@ class ModuleIsolationTest extends TestCase
 
         Exceptions::assertReported(fn (RuntimeException $e) => str_contains($e->getMessage(), 'no-provider')
             && str_contains((string) $e->getPrevious()?->getMessage(), 'MissingServiceProvider'));
+    }
+
+    public function test_installer_does_not_hide_broken_default_module(): void
+    {
+        config(['cms.modules_override' => null, 'cms.default_modules' => ['bad-boot']]);
+        app(ModuleManager::class)->flush();
+
+        $this->expectExceptionMessage('Модуль bad-boot не загружен: Ошибка в bootModule');
+
+        app(Installer::class)->install([
+            'site_name' => 'Сайт',
+            'admin_name' => 'Админ',
+            'admin_email' => 'admin@example.test',
+            'admin_password' => 'secret123',
+        ]);
     }
 
     public function test_broken_module_can_be_disabled(): void

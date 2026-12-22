@@ -131,15 +131,7 @@ class ModuleManager
     public function registerEnabled(): void
     {
         foreach ($this->enabled() as $module) {
-            $this->isolate($module, function () use ($module): void {
-                // Провайдер загружается позже, вместе с приложением, поэтому ошибки его boot() ловим отдельно.
-                $this->app->bindMethod(
-                    [$module->provider() ?? ModuleServiceProvider::class, 'boot'],
-                    fn (ModuleServiceProvider $provider) => $this->isolate($provider->module(), $provider->boot(...)),
-                );
-
-                $this->register($module);
-            });
+            $this->isolate($module, fn () => $this->register($module));
         }
     }
 
@@ -149,8 +141,13 @@ class ModuleManager
         return $this->failures;
     }
 
-    /** Выполняет шаг загрузки модуля. Ошибку пишет в лог и запоминает, чтобы показать её в админке. */
-    protected function isolate(Module $module, callable $step): void
+    /**
+     * Выполняет шаг загрузки модуля: регистрацию провайдера или его boot(). Ошибку пишет в лог
+     * и запоминает, чтобы показать её в админке.
+     *
+     * @internal вызывают только ядро и ModuleServiceProvider::boot()
+     */
+    public function isolate(Module $module, callable $step): void
     {
         // Без своей зависимости модуль работать не может.
         if ($failed = array_intersect_key($this->failures, $module->dependencies())) {

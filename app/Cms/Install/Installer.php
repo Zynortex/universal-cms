@@ -10,6 +10,7 @@ use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use RuntimeException;
 
 /**
  * Первичная установка: таблицы, роли, администратор, модули по умолчанию и стартовое меню.
@@ -108,6 +109,11 @@ class Installer
                 $this->modules->enable($name);
                 // Подключаем модуль сразу, чтобы он успел подписаться на события установки.
                 $this->modules->register($this->modules->get($name));
+
+                // Без стандартного модуля сайт установится неполным, поэтому здесь ошибку не пропускаем.
+                if ($reason = $this->modules->failures()[$name] ?? null) {
+                    throw new RuntimeException("Модуль {$name} не загружен: {$reason}");
+                }
             }
         }
 
