@@ -154,6 +154,20 @@ class ModuleManagerTest extends TestCase
         $this->assertOldGalleryWorks();
     }
 
+    public function test_core_module_cannot_be_replaced_from_zip(): void
+    {
+        $dir = $this->makeModule('gallery', ['core' => true]);
+        File::put($dir.'/marker.txt', 'ядро');
+
+        // Архив новее и сам себя ядровым не называет.
+        $this->assertUpdateFails(['version' => '2.0.0'], 'входит в ядро');
+
+        $this->assertSame('1.0.0', $this->manager->get('gallery')->version());
+        $this->assertTrue($this->manager->get('gallery')->isCore());
+        $this->assertSame('ядро', File::get($dir.'/marker.txt'));
+        $this->assertSame(['gallery'], $this->moduleDirs());
+    }
+
     public function test_zip_without_required_module_is_rejected(): void
     {
         $this->installAndEnableGallery();

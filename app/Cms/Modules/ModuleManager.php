@@ -319,6 +319,11 @@ class ModuleManager
             $module = Module::fromPath($root);
             $existing = $this->find($module->name);
 
+            // Смотрим на установленный модуль, а не на архив: в архиве поле "core" может быть любым.
+            if ($existing?->isCore()) {
+                throw new RuntimeException("Модуль {$existing->title()} входит в ядро, его нельзя заменить из архива. Он обновляется вместе с CMS");
+            }
+
             if ($existing && version_compare($module->version(), $existing->version(), '<=')) {
                 throw new RuntimeException("Модуль {$module->title()} версии {$existing->version()} уже установлен");
             }
