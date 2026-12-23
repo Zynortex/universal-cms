@@ -3,13 +3,18 @@
 namespace Modules\Content\Models;
 
 use App\Cms\Hooks;
+use App\Models\Media;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Content\Field;
+use Modules\Content\Fields\HtmlField;
+use Modules\Content\Fields\ImagesField;
+use Modules\Content\Fields\TextareaField;
 use Modules\Content\MediaPool;
 use Modules\Content\Types;
 
@@ -124,15 +129,19 @@ class Entry extends Model
     }
 
     /**
-     * Заполненные поля для запасного шаблона.
+     * Заполненные поля для запасного шаблона. inList: только те, что отмечены для карточки в списке; картинка идёт отдельно, см. cover().
      *
      * @return array<int, array{field: Field, html: string}>
      */
-    public function rendered(): array
+    public function rendered(bool $inList = false): array
     {
         $rows = [];
 
         foreach ($this->contentType()?->activeFields() ?? [] as $key => $field) {
+            if ($inList && (! $field->list || $field->kind() instanceof ImagesField)) {
+                continue;
+            }
+
             $value = $this->field($key);
             $html = $value === null ? '' : $field->kind()->render($value, $field);
 
@@ -155,6 +164,44 @@ class Entry extends Model
         $this->search_text = $this->searchText();
         DB::table('content_entries')->where('id', $this->getKey())->update(Arr::only($this->getAttributes(), ['data', 'search_text', 'schema_version']));
         $this->reindex();
+    }
+
+    /** Первая картинка записи: для соцсетей и, если поле отмечено для списка, для карточки. */
+    public function cover(bool $inList = false): ?Media
+    {
+        foreach ($this->contentType()?->activeFields() ?? [] as $key => $field) {
+            if (! $field->kind() instanceof ImagesField || ($inList && ! $field->list)) {
+                continue;
+            }
+
+            $image = collect([$this->field($key)])->flatten()->filter()->first();
+
+            if ($image) {
+                return $image;
+            }
+        }
+
+        return null;
+    }
+
+    /** Короткое описание: для поисковиков или из первого текстового поля. */
+    public function summary(int $length = 160): string
+    {
+        if ($this->meta_description) {
+            return $this->meta_description;
+        }
+
+        foreach ($this->contentType()?->activeFields() ?? [] as $key => $field) {
+            if ($field->kind() instanceof TextareaField || $field->kind() instanceof HtmlField) {
+                $text = trim((string) preg_replace('/\s+/u', ' ', $field->kind()->searchText($this->data[$key] ?? null, $field)));
+
+                if ($text !== '') {
+                    return Str::limit($text, $length, '…', preserveWords: true);
+                }
+            }
+        }
+
+        return '';
     }
 
     /** Строит индекс записи заново из её данных. */

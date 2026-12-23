@@ -68,6 +68,8 @@ return [
         'more' => 'Fields and data',
         'changed' => 'The type is changed',
         'from_module' => 'The type belongs to the module “:module”. Disable the module first.',
+        'home_count' => 'Newest entries on the home page',
+        'home_count_hint' => '0: this type is not shown on the home page.',
     ],
     'fields' => [
         'title' => 'Fields',
@@ -84,6 +86,8 @@ return [
         'field' => 'Field',
         'hidden' => 'Hidden field',
         'has_data' => 'Entries with data in this field: :count.',
+        'list' => 'Show in lists',
+        'list_hint' => 'On the card of the entry, under the title.',
     ],
     'entries' => [
         'title' => 'Title',
@@ -163,6 +167,7 @@ return [
         'own' => 'Fields that are not in the file stay as they are: :fields.',
         'no_target' => 'The field “:field” links to “:target”, which is not on this site yet.',
     ],
+    'all' => 'All: :title',
     'icons' => [
         'home' => 'House',
         'building-office' => 'Office building',

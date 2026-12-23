@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Blog\Models\Post;
 use Modules\Content\Field;
@@ -43,7 +44,7 @@ class ContentModuleTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected array $modules = ['pages', 'blog', 'seo', 'search', 'content'];
+    protected array $modules = ['pages', 'blog', 'content', 'search', 'seo'];
 
     /** Тип, который прошёл ту же проверку, что в админке. */
     protected function type(array $fields = [], array $attributes = []): ContentType
@@ -945,5 +946,57 @@ class ContentModuleTest extends TestCase
             ->callMountedAction()
             ->assertNotified('Тип не импортирован');
         $this->assertSame(2, ContentType::query()->count());
+    }
+
+    /** Пример из docs/content-types.md: файл импортируют как есть, и всё остальное работает само. */
+    public function test_apartments_example_works_everywhere_on_the_site(): void
+    {
+        $transfer = app(TypeTransfer::class);
+        $type = $transfer->apply($transfer->read((string) file_get_contents(base_path('docs/examples/apartments.json'))));
+        $photo = $this->image('park.jpg', 'image/jpeg');
+        $flat = fn (string $title, array $attributes = [], array $data = []) => Entry::query()->create($attributes + [
+            'type' => 'apartments', 'title' => $title, 'slug' => Str::slug($title), 'status' => 'published', 'published_at' => now()->subDay(),
+            'data' => $data + ['photo' => $photo->id, 'price' => 52000, 'floor' => 4, 'district' => 'yunusabad', 'about' => '<p>Окна во двор & тишина</p><script>alert(1)</script>'],
+        ]);
+        $flat('Two rooms');
+        $flat('Hidden flat', ['status' => 'draft']);
+        $flat('Future flat', ['published_at' => now()->addDay()]);
+        $flat('Old flat', ['published_at' => now()->subYear()], ['price' => 30000, 'about' => null]);
+
+        // Список, главная и сама запись.
+        foreach (['/apartments', '/'] as $address) {
+            $this->get($address)->assertOk()->assertSee('Two rooms')->assertSee($photo->url())->assertSee("52\u{A0}000\u{A0}USD")->assertSee('District: Yunusabad')
+                ->assertSee('Окна во двор &amp; тишина', false)->assertDontSee('Floor')->assertDontSee('Hidden flat')->assertDontSee('Future flat');
+        }
+
+        $this->get('/apartments/two-rooms')->assertOk()->assertDontSee('alert(1)')
+            ->assertSee('<meta property="og:image" content="'.url($photo->url()).'">', false)
+            ->assertSee('<meta property="og:type" content="article">', false)
+            ->assertSee('<meta name="description" content="Окна во двор &amp; тишина">', false)
+            ->assertSee('<link rel="canonical" href="'.url('/apartments/two-rooms').'">', false);
+
+        $this->get('/sitemap.xml')->assertOk()->assertSee('<loc>'.url('/apartments').'</loc>', false)->assertSee(url('/apartments/two-rooms'))
+            ->assertDontSee('hidden-flat')->assertDontSee('future-flat');
+        $this->get('/search?q='.urlencode('ТИШИНА'))->assertOk()->assertSee('Two rooms')->assertDontSee('Hidden flat')->assertDontSee('Future flat')->assertDontSee('Old flat');
+        $this->get('/search?q=yunusabad')->assertSee('Two rooms')->assertSee('Old flat');
+        $this->assertSame(['Old flat', 'Two rooms'], cms_entries('apartments')->where('district', 'Yunusabad')->orderBy('price')->get()->pluck('title')->all());
+
+        $type->update(['home_count' => 0, 'has_archive' => false]);
+        $this->get('/')->assertOk()->assertDontSee('Two rooms');
+        $this->get('/apartments')->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee('<loc>'.url('/apartments').'</loc>', false)->assertSee(url('/apartments/two-rooms'));
+        // У типа без списка на сайте никто не ссылается на список.
+        $this->get('/apartments/two-rooms')->assertOk()->assertDontSee('href="'.url('/apartments').'"', false);
+    }
+
+    public function test_relation_to_a_draft_is_not_found_by_search(): void
+    {
+        $this->type([['key' => 'page', 'type' => 'relation', 'label' => 'Условия', 'list' => true, 'settings' => ['target' => 'page']]], ['home_count' => 3]);
+        $page = Page::query()->create(['title' => 'Секретные условия', 'slug' => 'secret', 'status' => 'draft']);
+        $this->entry(['page' => $page->id]);
+
+        $this->get('/search?q='.urlencode('секретные'))->assertOk()->assertDontSee('Секретные условия</a>', false)->assertDontSee('/flats/');
+        $this->get('/')->assertOk()->assertSee('/flats/dvushka')->assertDontSee('Секретные');
+        $this->get('/flats')->assertOk()->assertDontSee('Секретные');
     }
 }

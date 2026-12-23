@@ -52,7 +52,7 @@ trait ChecksSchema
                 $settings['fields'] = $this->fieldsFromForm($settings['fields']);
             }
 
-            return ['settings' => $settings] + Arr::only($field, ['key', 'type', 'label', 'hint', 'required', 'filter']);
+            return ['settings' => $settings] + Arr::only($field, ['key', 'type', 'label', 'hint', 'required', 'filter', 'list']);
         }, $fields));
     }
 

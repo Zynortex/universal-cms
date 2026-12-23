@@ -45,4 +45,9 @@ class ImageField extends ImagesField
     {
         return count(self::ids($stored)) === 1 ? $this->clean($stored, $to) : null;
     }
+
+    public function canList(): bool
+    {
+        return true;
+    }
 }

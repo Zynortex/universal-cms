@@ -2,12 +2,14 @@
 
 namespace Modules\Content;
 
+use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\Content\Filament\Resources\Entries\EntryResource;
 use Modules\Content\Http\Controllers\EntryController;
 use Modules\Content\Models\ContentType;
+use Modules\Content\Models\Entry;
 
 class ContentServiceProvider extends ModuleServiceProvider
 {
@@ -43,5 +45,38 @@ class ContentServiceProvider extends ModuleServiceProvider
             fn (ContentType $type) => [$type->permission(), __('content::content.permission', ['title' => $type->title])],
             app(Types::class)->all(),
         ), 1, 0));
+
+        $hooks->addFilter('home.blocks', fn (array $blocks) => [
+            ...$blocks,
+            ...array_values(array_map(fn (ContentType $type) => fn () => view(EntryController::template($type, 'home'), [
+                'type' => $type,
+                'entries' => cms_entries($type->key)->limit($type->home_count)->get(),
+            ]), array_filter(app(Types::class)->all(), fn (ContentType $type) => $type->home_count > 0))),
+        ]);
+
+        $hooks->addFilter('sitemap.urls', function (array $urls): array {
+            foreach (app(Types::class)->all() as $type) {
+                if ($type->has_archive) {
+                    $urls[] = ['loc' => $type->url()];
+                }
+
+                // Без данных полей: на большом каталоге они не поместились бы в память.
+                foreach (Entry::query()->ofType($type->key)->published()->select('id', 'type', 'slug', 'updated_at')->get() as $entry) {
+                    $urls[] = ['loc' => $entry->url(), 'lastmod' => $entry->updated_at];
+                }
+            }
+
+            return $urls;
+        });
+
+        $hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
+            ...$results,
+            ...$query->find(Entry::query()->published()->whereIn('type', array_keys(app(Types::class)->all()))->latest('published_at'), ['title', 'search_text'])->map(fn (Entry $entry) => [
+                'title' => $entry->title,
+                'url' => $entry->url(),
+                'text' => SearchQuery::plain($entry->search_text),
+                'date' => null,
+            ]),
+        ]);
     }
 }

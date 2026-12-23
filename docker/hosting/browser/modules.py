@@ -196,10 +196,11 @@ def content(page):
     page.locator('input[id="form.title"]').fill('Apartments')
     page.locator('input[id="form.singular"]').fill('Apartment')
     page.wait_for_function('() => document.getElementById("form.slug").value === "apartments"')
-    price = add_field(page, 'Price', 'number', switches=('required', 'filter'))
+    page.locator('input[id="form.home_count"]').fill('3')
+    price = add_field(page, 'Price', 'number', switches=('required', 'filter', 'list'))
     price.locator('input[id$=".unit"]').fill('USD')
     add_field(page, 'About', 'html')
-    add_field(page, 'Photo', 'image')
+    add_field(page, 'Photo', 'image', switches=('list',))
     rooms = add_field(page, 'Rooms', 'repeater')
     add_field(page, 'Room', 'text', inside=rooms)
     add_field(page, 'Area', 'number', inside=rooms).locator('input[id$=".unit"]').fill('sq m')
@@ -237,6 +238,13 @@ def content(page):
     check('content: the list and the entry open on the site', page.url == BASE + '/apartments/two-rooms-near-the-park' and all(part in text for part in ('52,000\u00a0USD', 'A bright kitchen', 'Kitchen', '14\u00a0sq m')), text)
     check('content: the uploaded picture is shown', page.locator('main .entry-images img').evaluate('i => i.complete && i.naturalWidth > 0'))
     page.screenshot(path='/build/hosting-content-site.png', full_page=True)
+
+    for address in ('/apartments', '/'):
+        page.goto(BASE + address)
+        card = page.locator('.card', has_text='Two rooms near the park')
+        check(f'content: the card with a price and a picture on {address}', '52,000\u00a0USD' in card.inner_text() and card.locator('img').count() == 1, card.inner_text())
+    page.screenshot(path='/build/hosting-content-home.png', full_page=True)
+    check('content: the entry is in the sitemap', '/apartments/two-rooms-near-the-park' in page.request.get(BASE + '/sitemap.xml').text())
 
     # The kind of a field is changed: the value stays.
     page.goto(BASE + '/admin/content-types')

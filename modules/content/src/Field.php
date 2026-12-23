@@ -18,6 +18,7 @@ final class Field
         public readonly bool $required = false,
         public readonly array $settings = [],
         public readonly bool $filter = false,
+        public readonly bool $list = false,
         public readonly bool $removed = false,
     ) {}
 
@@ -32,6 +33,7 @@ final class Field
             (bool) ($data['required'] ?? false),
             (array) ($data['settings'] ?? []),
             (bool) ($data['filter'] ?? false),
+            (bool) ($data['list'] ?? false),
             (bool) ($data['removed'] ?? false),
         );
     }
@@ -47,6 +49,7 @@ final class Field
             'required' => $this->required,
             'settings' => $this->settings,
             'filter' => $this->filter,
+            'list' => $this->list,
             'removed' => $this->removed,
         ], fn ($value) => $value !== null && $value !== false && $value !== []);
     }

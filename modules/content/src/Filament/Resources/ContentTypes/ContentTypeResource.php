@@ -126,11 +126,19 @@ class ContentTypeResource extends Resource
                         ->maxValue(100)
                         ->default(12)
                         ->required(),
+                    TextInput::make('home_count')
+                        ->label(__('content::content.types.home_count'))
+                        ->helperText(__('content::content.types.home_count_hint'))
+                        ->integer()
+                        ->minValue(0)
+                        ->maxValue(12)
+                        ->default(0)
+                        ->required(),
                     Toggle::make('has_archive')
                         ->label(__('content::content.types.has_archive'))
                         ->helperText(__('content::content.types.has_archive_hint'))
-                        ->default(true)
-                        ->columnSpanFull(),
+                        ->inline(false)
+                        ->default(true),
                 ]),
                 Section::make(__('content::content.fields.title'))
                     ->description(__('content::content.fields.hint'))
@@ -177,7 +185,12 @@ class ContentTypeResource extends Resource
                         ->helperText(__('content::content.fields.filter_hint'))
                         ->inline(false)
                         ->visible(fn (Get $get) => ! $nested && static::canFilter($get('type'))),
-                ])->columns(4),
+                    Toggle::make('list')
+                        ->label(__('content::content.fields.list'))
+                        ->helperText(__('content::content.fields.list_hint'))
+                        ->inline(false)
+                        ->visible(fn (Get $get) => ! $nested && app(FieldTypes::class)->find((string) $get('type'))?->canList()),
+                ])->columns(5),
                 static::settingsGroup(fn (Get $get) => $get('type')),
             ])
             ->collapsible()
