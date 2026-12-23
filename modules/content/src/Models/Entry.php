@@ -320,7 +320,8 @@ class Entry extends Model
             }
         }
 
-        return ['data' => $data, 'version' => (int) $this->contentType()?->schema_version] + array_map(fn ($value) => trim((string) $value) ?: null, $values);
+        return ['data' => $data, 'version' => (int) $this->contentType()?->schema_version]
+            + array_map(fn ($value) => trim((string) $value) ?: null, Arr::except($values, 'data'));
     }
 
     protected function withoutUntranslated(array $data): array

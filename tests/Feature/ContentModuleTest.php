@@ -7,15 +7,12 @@ use App\Cms\Settings;
 use App\Models\Media;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Blog\Models\Post;
@@ -38,11 +35,12 @@ use Modules\Content\TypeSchema;
 use Modules\Content\TypeTransfer;
 use Modules\Pages\Models\Page;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\OpensContentSections;
 use Tests\TestCase;
 
 class ContentModuleTest extends TestCase
 {
-    use RefreshDatabase;
+    use OpensContentSections, RefreshDatabase;
 
     protected array $modules = ['pages', 'blog', 'content', 'search', 'seo'];
 
@@ -57,35 +55,6 @@ class ContentModuleTest extends TestCase
     protected function entry(array $data = [], array $attributes = []): Entry
     {
         return Entry::query()->create($attributes + ['type' => 'flat', 'title' => 'Двушка у парка', 'slug' => 'dvushka', 'status' => 'published', 'data' => $data])->refresh();
-    }
-
-    /** Разделы админки собираются при запуске, а тип в тесте появился позже: подключаем его так же, как это делает Filament. */
-    protected function openSections(string ...$keys): void
-    {
-        $panel = Filament::getPanel('admin');
-        Filament::setCurrentPanel($panel);
-
-        foreach ($keys as $key) {
-            $panel->resources([$configuration = EntryResource::make($key)->slug('entries/'.$key)]);
-
-            Route::name('filament.admin.')->prefix('admin')->middleware([...$panel->getMiddleware(), 'panel:admin'])->group(
-                fn () => Route::middleware($panel->getAuthMiddleware())->group(
-                    fn () => EntryResource::withConfiguration($key, fn () => EntryResource::registerRoutes($panel, configuration: $configuration)),
-                ),
-            );
-        }
-
-        Route::getRoutes()->refreshNameLookups();
-        // Маршрут сайта ловит всё, поэтому он снова должен стать последним.
-        $front = Route::getRoutes()->getByName('front');
-        $routes = new RouteCollection;
-
-        foreach (Route::getRoutes()->getRoutes() as $route) {
-            $route === $front ?: $routes->add($route);
-        }
-
-        $routes->add($front);
-        Route::setRoutes($routes);
     }
 
     public const FIELDS = [
