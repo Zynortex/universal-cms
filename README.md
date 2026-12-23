@@ -9,7 +9,7 @@ A small modular CMS for ordinary PHP hosting: a compact core, everything else is
 - **Core:** users, roles and permissions, modules, themes, menus, media, settings, sitemap, web installer.
 - **Bundled modules:** Pages (any page can be the home page) and Blog (categories, scheduled posts, RSS). Optional: Content types (your own kinds of content without code), Forms, SEO, Search and Gallery. See [Bundled modules and themes](docs/modules.md).
 - **Themes:** Default, Landing (one page for a small business) and Corporate (services, about, news, contacts). Plain CSS, no build step; the texts and pictures of a theme are edited in the site settings.
-- **Interface languages:** English, Russian and Uzbek.
+- **Languages:** the site can be in English, Russian and Uzbek at once, with translated pages, posts, menus and your own content types. See [A site in several languages](docs/languages.md). The admin panel is in the same three languages.
 
 > The project is young (version 0.x). The module API may still change before 1.0.
 
@@ -67,13 +67,13 @@ On a VPS you can fill in `DB_*` in `.env` and run `php artisan cms:install` inst
 | Minimum PHP | 8.4 | 7.4 (8.3+ recommended) | 8.3 (Joomla 6) | 8.3 |
 | Content storage | MySQL, MariaDB, SQLite | MySQL, MariaDB | MySQL, MariaDB, PostgreSQL | Flat files, database optional |
 | Adding extensions | Zip in the admin panel | Directory or zip in the admin panel | Package upload in the admin panel | Composer |
-| Content types without code | Not yet, [planned](#roadmap) | Registered in code | Custom fields for articles, users and contacts | Collections and blueprints in the control panel |
-| Multilingual content | Not yet, [planned](#roadmap) | Not in the core, through plugins | In the core | In Pro |
+| Content types without code | The Content types module | Registered in code | Custom fields for articles, users and contacts | Collections and blueprints in the control panel |
+| Multilingual content | In the core, three languages | Not in the core, through plugins | In the core | In Pro |
 | Extensions available | Six bundled modules, three themes | Public plugin directory | Public extension directory | Addon marketplace |
 
 Checked in December 2026 against the official documentation: [WordPress requirements](https://wordpress.org/about/requirements/), [license](https://wordpress.org/about/license/), [plugins](https://wordpress.org/documentation/article/manage-plugins/), [post types](https://developer.wordpress.org/plugins/post-types/registering-custom-post-types/) and [languages](https://developer.wordpress.org/advanced-administration/wordpress/multilingual/); [Joomla requirements](https://manual.joomla.org/docs/get-started/technical-requirements/), [license](https://tm.joomla.org/joomla-license-faq.html), [features](https://www.joomla.org/core-features.html) and [package installer](https://github.com/joomla/joomla-cms/tree/HEAD/plugins/installer/packageinstaller); [Statamic requirements](https://statamic.dev/requirements), [licensing](https://statamic.dev/licensing), [pricing](https://statamic.com/pricing), [storage](https://statamic.dev/tips/storing-content-in-a-database) and [addons](https://statamic.dev/addons).
 
-**Choose Universal CMS** if you want to build on Laravel and Filament but the site has to live on ordinary hosting. **Choose one of the others** if you need a large catalog of ready-made extensions or multilingual content today.
+**Choose Universal CMS** if you want to build on Laravel and Filament but the site has to live on ordinary hosting. **Choose one of the others** if you need a large catalog of ready-made extensions today.
 
 ## Write a module in 5 minutes
 
@@ -151,7 +151,9 @@ New hooks in 0.1.3:
 
 - `admin.resources`: add admin sections that depend on data;
 - `content-types.fields`: add a kind of field for content types;
-- `entry.saving`, `entry.saved`, `entry.deleted`: react to entries of content types.
+- `entry.saving`, `entry.saved`, `entry.deleted`: react to entries of content types;
+- `translation.saved`, `translation.deleted`: react to translations;
+- `site.alternates`: change the addresses of the open page in other languages.
 
 New hooks in 0.1.2:
 
@@ -163,8 +165,6 @@ Migrations, admin sections, permissions, translations, themes and the full list 
 
 ## Roadmap
 
-- Content type builder in the admin panel
-- Multilingual content
 - Revisions and draft changes
 - Visual block-based page editor
 - A frozen module API v1
