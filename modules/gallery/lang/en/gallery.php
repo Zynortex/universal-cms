@@ -27,7 +27,13 @@ return [
         'open' => 'Open on the site',
         'delete_hint' => 'The photos stay in Media.',
     ],
+    'settings' => [
+        'strip' => 'Remove shooting data (EXIF, GPS) from the originals on upload',
+        'strip_hint' => 'The place, time and camera are cut out of the file, the quality and the rotation do not change. Works for photos uploaded into an album from now on. Photos already in Media are not changed.',
+    ],
     'photos' => [
+        'not_cleaned' => 'Shooting data was not removed from some photos',
+        'not_cleaned_hint' => 'The files are saved as they are and may contain the place where the photo was taken. Save them as an ordinary JPEG and upload again.',
         'title' => 'Photos',
         'singular' => 'photo',
         'caption' => 'Caption',
