@@ -87,6 +87,12 @@ return [
         'roles' => 'Rollar',
         'created' => 'Yaratilgan',
     ],
+    'video' => [
+        'label' => 'Video',
+        'url' => 'Video havolasi',
+        'hint' => 'YouTube yoki Vimeo, masalan https://www.youtube.com/watch?v=...',
+        'forbidden' => 'Faqat YouTube yoki Vimeo videosini qo‘shish mumkin.',
+    ],
     'warnings' => [
         'modules_title' => 'Ayrim modullar yuklanmadi',
         'modules_text' => 'Sayt ularsiz ishlamoqda. Tafsilotlar jurnalga yozildi. Modulni yangilang yoki «Modullar» bo‘limida o‘chirib qo‘ying.',

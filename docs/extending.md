@@ -68,7 +68,7 @@ A Filament resource in `src/Filament/Resources` appears in the admin panel as so
 
 ### HTML from the editor
 
-If a model stores HTML from the rich text editor, add the cast `'body' => App\Cms\Content\CleanHtml::class`. It removes scripts and other unsafe markup both when the record is saved and when it is read, and keeps the formatting. Code that adds its own markup, such as an embedded video, belongs in the `content.html` hook, which runs after the cleaning.
+If a model stores HTML from the rich text editor, add the cast `'body' => App\Cms\Content\CleanHtml::class`. It removes scripts and other unsafe markup both when the record is saved and when it is read, and keeps the formatting. YouTube and Vimeo players stay: the editor has a video block for them, and the CMS rebuilds the `<iframe>` itself with a sandbox. Any other `<iframe>` is removed. Code that adds its own markup, such as a player from another site, belongs in the `content.html` hook, which runs after the cleaning.
 
 ### Translations
 

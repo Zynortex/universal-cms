@@ -87,6 +87,12 @@ return [
         'roles' => 'Roles',
         'created' => 'Created',
     ],
+    'video' => [
+        'label' => 'Video',
+        'url' => 'Video link',
+        'hint' => 'YouTube or Vimeo, for example https://www.youtube.com/watch?v=...',
+        'forbidden' => 'Only YouTube and Vimeo videos can be added.',
+    ],
     'warnings' => [
         'modules_title' => 'Some modules failed to load',
         'modules_text' => 'The site is running without them. Details are in the log. Update the module or disable it under Modules.',
