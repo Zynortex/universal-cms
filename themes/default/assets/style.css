@@ -70,6 +70,12 @@ main { padding: 40px 20px 60px; min-height: 60vh; }
 .cms-form form > .cms-form-error { margin: 0 0 16px; font-size: 1em; }
 .cms-form-success { padding: 14px 18px; border: 1px solid #1a7f37; border-radius: var(--radius); }
 
+.search-form { display: flex; max-width: 420px; }
+.search-form input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid #8c959f; border-right: 0; border-radius: var(--radius) 0 0 var(--radius); font: inherit; font-size: .95em; color: inherit; background: var(--bg); }
+.search-form button { display: grid; place-items: center; width: 44px; padding: 0; border: 0; border-radius: 0 var(--radius) var(--radius) 0; background: var(--accent); color: #fff; cursor: pointer; }
+.site-header .search-form { width: 220px; }
+mark { padding: 0 .1em; border-radius: 3px; background: #fff0b3; color: inherit; }
+
 .pagination { display: flex; justify-content: space-between; align-items: center; padding-top: 20px; }
 
 .site-footer { border-top: 1px solid var(--border); background: var(--bg-soft); padding: 24px 0; }

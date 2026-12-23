@@ -2,6 +2,7 @@
 
 namespace Modules\Pages;
 
+use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
 use Filament\Forms\Components\Select;
@@ -21,6 +22,16 @@ class PagesServiceProvider extends ModuleServiceProvider
             ...Page::query()->published()->get()->map(fn (Page $page) => [
                 'loc' => $page->url(),
                 'lastmod' => $page->updated_at,
+            ]),
+        ]);
+
+        $hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
+            ...$results,
+            ...$query->find(Page::query()->published()->latest('updated_at'), ['title', 'body'])->map(fn (Page $page) => [
+                'title' => $page->title,
+                'url' => $page->url(),
+                'text' => SearchQuery::plain($page->getRawOriginal('body')),
+                'date' => null,
             ]),
         ]);
 

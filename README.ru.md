@@ -113,6 +113,7 @@ class ShopServiceProvider extends ModuleServiceProvider
 | `front.resolve` | фильтр | ответить на адрес сайта: `fn ($response, string $path) => $response ?? ...` |
 | `home.blocks` | фильтр | добавить блоки на стандартную главную темы |
 | `sitemap.urls` | фильтр | добавить адреса в `/sitemap.xml` |
+| `search.results` | фильтр | ответить на поисковый запрос: `fn (array $results, SearchQuery $query) => [...$results, ...]` |
 | `robots.txt` | фильтр | изменить текст `/robots.txt` |
 | `theme.head` | фильтр | добавить теги в `<head>` каждой страницы: `fn (string $html, array $meta) => ...` |
 | `admin.settings.fields` | фильтр | добавить поля на страницу настроек |

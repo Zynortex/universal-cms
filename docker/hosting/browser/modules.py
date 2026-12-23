@@ -68,7 +68,17 @@ def seo(page):
     check('pages have Open Graph and canonical', f'<link rel="canonical" href="{BASE}/blog">' in html and 'property="og:title"' in html)
 
 
-SCENARIOS = {'forms': forms, 'seo': seo}
+def search(page):
+    """The search box of the theme finds the post made by scenario.py."""
+    page.goto(BASE + '/blog')
+    title = page.locator('.card h2 a').first.inner_text()
+    page.fill('.site-header input[type=search]', title.split()[0].upper())
+    page.press('.site-header input[type=search]', 'Enter')
+    page.wait_for_url(re.compile(r'/search\?q='))
+    check('the search finds a post and marks the word', page.locator('.search-result mark').count() > 0 and title in page.locator('main').inner_text(), page.locator('main').inner_text())
+
+
+SCENARIOS = {'forms': forms, 'seo': seo, 'search': search}
 
 with sync_playwright() as p:
     browser = p.chromium.launch()

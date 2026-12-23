@@ -2,6 +2,7 @@
 
 namespace Modules\Blog;
 
+use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
 use Filament\Forms\Components\TextInput;
@@ -25,6 +26,16 @@ class BlogServiceProvider extends ModuleServiceProvider
             ...Post::query()->published()->get()->map(fn (Post $post) => [
                 'loc' => $post->url(),
                 'lastmod' => $post->updated_at,
+            ]),
+        ]);
+
+        $hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
+            ...$results,
+            ...$query->find(Post::query()->published()->latest('published_at'), ['title', 'excerpt', 'body'])->map(fn (Post $post) => [
+                'title' => $post->title,
+                'url' => $post->url(),
+                'text' => trim($post->excerpt.' '.SearchQuery::plain($post->getRawOriginal('body'))),
+                'date' => $post->published_at,
             ]),
         ]);
 

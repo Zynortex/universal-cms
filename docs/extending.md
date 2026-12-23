@@ -78,6 +78,24 @@ If a model stores HTML from the rich text editor, add the cast `'body' => App\Cm
 $hooks->addFilter('content.html', fn (string $html) => Shortcodes::replace($html, 'price', fn (string $slug) => view('shop::price', ['slug' => $slug])->render()));
 ```
 
+### Search
+
+When the Search module is enabled, it asks every module for results. `App\Cms\Content\SearchQuery` compares words the same way on all three databases; `find()` takes a query and the columns to look in:
+
+```php
+$hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
+    ...$results,
+    ...$query->find(Product::query()->published()->latest(), ['title', 'body'])->map(fn (Product $product) => [
+        'title' => $product->title,
+        'url' => $product->url(),
+        'text' => SearchQuery::plain($product->body),   // plain text: the module cuts and highlights it
+        'date' => $product->created_at,                  // or null
+    ]),
+]);
+```
+
+Pass only what a visitor may see: no drafts. The hook is not called while the Search module is disabled.
+
 ### Sending mail
 
 Use Laravel's `Mail` as usual. The site owner sets up SMTP in **System → Mail**; until then letters only go to the log, and `App\Cms\Mail\MailSettings::configured()` returns `false`. There is no queue worker on shared hosting, so do not queue letters: send them after the response with `defer()`.
@@ -103,6 +121,7 @@ Use **System → Modules** or `php artisan cms:module {list|enable|disable|unins
 | `front.resolve` | filter | answer a site address: `fn ($response, string $path) => $response ?? ...` |
 | `home.blocks` | filter | add blocks to the theme's default home page |
 | `sitemap.urls` | filter | add addresses to `/sitemap.xml` |
+| `search.results` | filter | answer a search query: `fn (array $results, SearchQuery $query) => [...$results, ...]`, see [Search](#search) |
 | `robots.txt` | filter | change the text of `/robots.txt` |
 | `theme.head` | filter | add tags to the `<head>` of every page: `fn (string $html, array $meta) => $html.'<meta …>'` |
 | `admin.settings.fields` | filter | add fields to the settings page |
