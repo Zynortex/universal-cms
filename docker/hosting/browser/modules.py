@@ -20,12 +20,12 @@ def answer_time(browser, address, name):
     """Seconds until the whole answer to a submission is received, not only its headers."""
     context = browser.new_context()
     html = context.request.get(address + '/').text()
-    form = re.search(r'/forms/contact">(.*?)</form>', html, re.S).group(1)
+    slug, form = re.search(r'/forms/([\w-]+)">(.*?)</form>', html, re.S).groups()
     value = lambda field: re.search(rf'name="{field}" value="([^"]*)"', form).group(1)
     data = {'_token': value('_token'), '_stamp': value('_stamp'), 'website': '', re.search(r'name="(fields\[[^"]+)"', form).group(1): name}
     time.sleep(3.5)
     started = time.time()
-    answer = context.request.post(address + '/forms/contact', form=data, max_redirects=0)
+    answer = context.request.post(address + '/forms/' + slug, form=data, max_redirects=0)
     seconds = time.time() - started
     context.close()
     return answer.status, seconds
