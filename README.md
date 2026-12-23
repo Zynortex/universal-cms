@@ -147,6 +147,12 @@ Route::view('hello', 'hello::page');
 
 Zip the `hello` folder, open **System → Modules → Install from zip**, upload it and press **Enable**. While developing, put the folder into `modules/` and run `php artisan cms:module enable hello`.
 
+New hooks in 0.1.2:
+
+- `theme.head`: add tags to the `<head>` of every page without changing the theme;
+- `robots.txt`: change the text of `/robots.txt`;
+- `search.results`: let the site search find the records of your module.
+
 Migrations, admin sections, permissions, translations, themes and the full list of hooks are described in [Modules and themes](docs/extending.md).
 
 ## Roadmap
