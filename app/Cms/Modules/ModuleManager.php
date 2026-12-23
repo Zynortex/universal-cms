@@ -94,7 +94,10 @@ class ModuleManager
             $names = [];
         } else {
             try {
-                $names = Cache::rememberForever(self::CACHE_KEY, fn () => ModuleRecord::query()
+                // Модули подключаются раньше, чем Laravel привязывает модели к базе,
+                // поэтому берём таблицу напрямую, а не через ModuleRecord::query().
+                $names = Cache::rememberForever(self::CACHE_KEY, fn () => $this->app->make('db')
+                    ->table((new ModuleRecord)->getTable())
                     ->where('enabled', true)
                     ->pluck('name')
                     ->all());
