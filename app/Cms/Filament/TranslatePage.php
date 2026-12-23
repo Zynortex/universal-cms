@@ -28,7 +28,7 @@ use Livewire\Attributes\Locked;
  */
 abstract class TranslatePage extends Page
 {
-    use InteractsWithRecord;
+    use HasHistory, InteractsWithRecord;
 
     #[Locked]
     public string $locale = '';
@@ -124,6 +124,7 @@ abstract class TranslatePage extends Page
     protected function getHeaderActions(): array
     {
         return [
+            ...(method_exists($this->getRecord(), 'versions') ? $this->historyActions($this->locale) : []),
             Action::make('view')
                 ->label(__('languages.view'))
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)

@@ -3,6 +3,7 @@
 namespace Modules\Pages\Models;
 
 use App\Cms\Content\CleanHtml;
+use App\Cms\Content\HasRevisions;
 use App\Cms\Content\Translatable;
 use App\Cms\Locales;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Page extends Model
 {
-    use Translatable {
+    use HasRevisions, Translatable {
         languageUrls as protected translatedUrls;
     }
 
@@ -28,6 +29,14 @@ class Page extends Model
     public function translatable(): array
     {
         return ['title', 'slug', 'body', 'meta_title', 'meta_description'];
+    }
+
+    public function revisable(): array
+    {
+        return [
+            'title' => __('pages::pages.title'), 'slug' => __('pages::pages.slug'), 'body' => __('pages::pages.body'), 'status' => __('pages::pages.status'),
+            'meta_title' => __('pages::pages.meta_title'), 'meta_description' => __('pages::pages.meta_description'),
+        ];
     }
 
     protected function casts(): array

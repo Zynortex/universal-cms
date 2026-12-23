@@ -156,6 +156,11 @@ trait Translatable
             'search_text' => $this->translationText($data) ?: null,
         ]);
         $this->unsetRelation('translations');
+
+        if (method_exists($this, 'recordTranslation')) {
+            $this->recordTranslation($translation);
+        }
+
         app(Hooks::class)->fire('translation.saved', $this, $translation);
 
         return $translation;

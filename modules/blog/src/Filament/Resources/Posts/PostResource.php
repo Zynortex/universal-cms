@@ -29,6 +29,7 @@ use Illuminate\Support\Str;
 use Modules\Blog\Filament\Resources\Posts\Pages\CreatePost;
 use Modules\Blog\Filament\Resources\Posts\Pages\EditPost;
 use Modules\Blog\Filament\Resources\Posts\Pages\ListPosts;
+use Modules\Blog\Filament\Resources\Posts\Pages\PostHistory;
 use Modules\Blog\Filament\Resources\Posts\Pages\TranslatePost;
 use Modules\Blog\Models\Post;
 use UnitEnum;
@@ -185,6 +186,7 @@ class PostResource extends Resource
             'create' => CreatePost::route('/create'),
             'edit' => EditPost::route('/{record}/edit'),
             'translate' => TranslatePost::route('/{record}/translate/{locale}'),
+            'history' => PostHistory::route('/{record}/history/{locale?}'),
         ];
     }
 }

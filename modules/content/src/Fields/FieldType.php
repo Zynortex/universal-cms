@@ -170,4 +170,10 @@ abstract class FieldType
     {
         return true;
     }
+
+    /** Значение обычным текстом для сравнения версий: каждая часть на своей строке. */
+    public function describe(mixed $stored, Field $field): string
+    {
+        return $this->toText($stored, $field);
+    }
 }

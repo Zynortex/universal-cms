@@ -117,4 +117,12 @@ class RelationField extends FieldType
 
         return $model->title.($published ? '' : ' ('.__('content::content.statuses.draft').')');
     }
+
+    public function describe(mixed $stored, Field $field): string
+    {
+        $ids = ImagesField::ids($stored);
+        $titles = app(RelationTargets::class)->all((string) $field->setting('target'))?->whereKey($ids)->pluck('title', 'id') ?? collect();
+
+        return implode("\n", array_map(fn (int $id) => $titles[$id] ?? '#'.$id, $ids));
+    }
 }
