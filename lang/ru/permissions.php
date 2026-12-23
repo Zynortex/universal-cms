@@ -19,4 +19,7 @@ return [
     'menus' => [
         'manage' => 'Меню',
     ],
+    'cms' => [
+        'update' => 'Обновление CMS',
+    ],
 ];

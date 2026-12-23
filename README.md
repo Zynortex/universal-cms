@@ -13,6 +13,7 @@ A small modular CMS for ordinary PHP hosting: a compact core, everything else is
 - **History and drafts:** who changed what and when, comparison and restore, a draft next to the published version, preview and publishing at a chosen time. See [History, drafts and scheduled publishing](docs/revisions.md).
 - **REST API:** published pages, posts, entries and menus as JSON, read-only, off until you switch it on. See [REST API](docs/api.md).
 - **Ready pages:** a file cache for guests, cleared by any change of content. See [Ready pages](docs/hosting.md#ready-pages).
+- **Updates from the admin panel:** upload the zip of a new version; the CMS copies the database, replaces the files and goes back by itself if something fails. See [Updating the CMS](docs/updating.md).
 
 > The project is young (version 0.x). The module API may still change before 1.0.
 
