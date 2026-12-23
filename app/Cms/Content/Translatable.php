@@ -40,7 +40,12 @@ trait Translatable
     public static function bootTranslatable(): void
     {
         // Иначе перевод записался бы поверх основного языка.
-        static::saving(fn (Model $model) => $model->untranslated === null ?: throw new LogicException('Переведённую модель нельзя сохранять: используйте translate().'));
+        // Без return: ответ слушателя "saving" остановил бы остальных, например дату публикации.
+        static::saving(function (Model $model): void {
+            if ($model->untranslated !== null) {
+                throw new LogicException('Переведённую модель нельзя сохранять: используйте translate().');
+            }
+        });
         static::deleted(fn (Model $model) => $model->translations()->delete());
     }
 
@@ -86,7 +91,7 @@ trait Translatable
             ->where('status', 'published');
     }
 
-    /** Подставляет переводы в уже загруженные модели. Чего нет в переводе, остаётся на основном языке. */
+    /** Подставляет переводы в уже загруженные модели. Поля, которых нет в переводе, остаются на основном языке. */
     public static function localizeAll(mixed $models): mixed
     {
         $first = $models instanceof Collection ? $models->first() : null;
@@ -119,7 +124,7 @@ trait Translatable
         $this->untranslated ??= $this->getAttributes();
         $values = array_map(
             fn ($value) => is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : $value,
-            Arr::only($this->translatedValues($translation), $this->translatable()),
+            $this->translatedAttributes($translation),
         );
         $this->setRawAttributes($values + $this->untranslated, true);
     }
@@ -136,7 +141,7 @@ trait Translatable
      */
     public function translate(string $locale, array $values, string $status = 'published'): Translation
     {
-        $data = $this->cleanTranslation(Arr::only($values, $this->translatable()));
+        $data = $this->withoutUntranslated($this->cleanTranslation(Arr::only($values, $this->translatable())));
         $title = $data['title'] ?? $data['name'] ?? null;
 
         if (in_array('slug', $this->translatable(), true) && blank($data['slug'] ?? null)) {
@@ -170,8 +175,17 @@ trait Translatable
     /** Такой адрес на этом языке уже у другой записи. */
     public function translatedSlugTaken(string $locale, string $slug): bool
     {
+        $neighbours = $this->translatedNeighbours();
+
         return $slug !== '' && Translation::query()->where('translatable_type', static::translationType())->where('locale', $locale)
+            ->when($neighbours, fn (Builder $query) => $query->whereIn('translatable_id', $neighbours->select($this->getKeyName())))
             ->where('slug', $slug)->whereKeyNot($this->translation($locale)?->getKey() ?? 0)->exists();
+    }
+
+    /** Среди каких записей адрес должен быть единственным. null: среди всех записей модели. */
+    protected function translatedNeighbours(): ?Builder
+    {
+        return null;
     }
 
     /**
@@ -183,7 +197,8 @@ trait Translatable
     {
         $original = Arr::only($this->attributesToArray(), $this->translatable());
 
-        return $translation ? $this->translatedValues($translation) + $original : ['slug' => null] + $original;
+        // Описание для поисковиков на чужом языке хуже пустого: пустое соберётся из перевода само.
+        return ($translation->data ?? ['slug' => null, 'meta_title' => null, 'meta_description' => null]) + $original;
     }
 
     /** Видна ли сама запись посетителям. Перевод неопубликованной записи тоже не виден. */
@@ -261,10 +276,29 @@ trait Translatable
         return $urls ? new RedirectResponse($urls[$language] ?? $urls[$locales->default()], 302, ['Cache-Control' => 'no-cache']) : null;
     }
 
-    /** @return array<string, mixed> */
-    protected function translatedValues(Translation $translation): array
+    /** @return array<string, mixed> поля модели, которые заменяет перевод */
+    protected function translatedAttributes(Translation $translation): array
     {
-        return $translation->data ?? [];
+        return Arr::only(($translation->data ?? []) + ['meta_title' => null, 'meta_description' => null], $this->translatable());
+    }
+
+    /** Новый перевод сразу виден посетителям. У записей со своим адресом сначала черновик: их пишут не за один раз. */
+    public function defaultTranslationStatus(): string
+    {
+        return in_array('slug', $this->translatable(), true) ? 'draft' : 'published';
+    }
+
+    /**
+     * Поле, которое осталось как на основном языке, не храним: когда его там поправят, исправится и здесь.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function withoutUntranslated(array $data): array
+    {
+        return array_filter($data, fn ($value, string $key) => in_array($key, ['title', 'name', 'slug'], true)
+            || $value === null
+            || $value !== (is_array($value) ? $this->getAttribute($key) : $this->getRawOriginal($key)), ARRAY_FILTER_USE_BOTH);
     }
 
     /**

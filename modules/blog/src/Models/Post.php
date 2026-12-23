@@ -3,6 +3,7 @@
 namespace Modules\Blog\Models;
 
 use App\Cms\Content\CleanHtml;
+use App\Cms\Content\Translatable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Storage;
 
 class Post extends Model
 {
+    use Translatable;
+
     protected $table = 'blog_posts';
 
     protected $fillable = [
@@ -25,6 +28,11 @@ class Post extends Model
             'draft' => __('blog::blog.statuses.draft'),
             'published' => __('blog::blog.statuses.published'),
         ];
+    }
+
+    public function translatable(): array
+    {
+        return ['title', 'slug', 'excerpt', 'body', 'meta_title', 'meta_description'];
     }
 
     protected function casts(): array
@@ -47,12 +55,12 @@ class Post extends Model
     /** Опубликованные записи, дата публикации которых уже наступила. */
     public function scopePublished(Builder $query): void
     {
-        $query->where('status', 'published')->where('published_at', '<=', now());
+        $query->where('status', 'published')->where('published_at', '<=', now())->inLanguage();
     }
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(Category::class)->afterQuery(Category::localizeAll(...));
     }
 
     public function author(): BelongsTo

@@ -70,6 +70,8 @@ return [
         'from_module' => 'The type belongs to the module “:module”. Disable the module first.',
         'home_count' => 'Newest entries on the home page',
         'home_count_hint' => '0: this type is not shown on the home page.',
+        'texts' => 'What visitors see',
+        'texts_hint' => 'Names of the fields, options of the lists and units.',
     ],
     'fields' => [
         'title' => 'Fields',

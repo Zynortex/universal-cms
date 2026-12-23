@@ -54,4 +54,9 @@ class TextField extends FieldType
         // Обрезать молча нельзя.
         return $text === '' || mb_strlen($text) > self::MAX ? null : $text;
     }
+
+    public function isTranslatable(Field $field): bool
+    {
+        return true;
+    }
 }

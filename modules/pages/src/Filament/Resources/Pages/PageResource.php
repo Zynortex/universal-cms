@@ -13,6 +13,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
@@ -25,6 +26,7 @@ use Illuminate\Support\Str;
 use Modules\Pages\Filament\Resources\Pages\Pages\CreatePage;
 use Modules\Pages\Filament\Resources\Pages\Pages\EditPage;
 use Modules\Pages\Filament\Resources\Pages\Pages\ListPages;
+use Modules\Pages\Filament\Resources\Pages\Pages\TranslateSitePage;
 use Modules\Pages\Models\Page;
 use UnitEnum;
 
@@ -68,11 +70,7 @@ class PageResource extends Resource
                         ->afterStateUpdated(fn (Set $set, ?string $state, string $operation) => $operation === 'create'
                             ? $set('slug', Str::slug((string) $state))
                             : null),
-                    RichEditor::make('body')
-                        ->label(__('pages::pages.body'))
-                        ->fileAttachmentsDisk('uploads')
-                        ->fileAttachmentsDirectory('content')
-                        ->fileAttachmentsVisibility('public'),
+                    static::bodyField(),
                 ])->columnSpan(2),
                 Group::make([
                     Section::make(__('pages::pages.publishing'))->schema([
@@ -90,12 +88,41 @@ class PageResource extends Resource
                             ->unique(ignoreRecord: true)
                             ->helperText(__('pages::pages.slug_hint')),
                     ]),
-                    Section::make('SEO')->schema([
-                        TextInput::make('meta_title')->label(__('pages::pages.meta_title'))->maxLength(255),
-                        Textarea::make('meta_description')->label(__('pages::pages.meta_description'))->rows(3)->maxLength(500),
-                    ])->collapsible(),
+                    static::seoSection(),
                 ]),
             ]);
+    }
+
+    protected static function bodyField(): RichEditor
+    {
+        return RichEditor::make('body')
+            ->label(__('pages::pages.body'))
+            ->fileAttachmentsDisk('uploads')
+            ->fileAttachmentsDirectory('content')
+            ->fileAttachmentsVisibility('public');
+    }
+
+    protected static function seoSection(): Section
+    {
+        return Section::make('SEO')->schema([
+            TextInput::make('meta_title')->label(__('pages::pages.meta_title'))->maxLength(255),
+            Textarea::make('meta_description')->label(__('pages::pages.meta_description'))->rows(3)->maxLength(500),
+        ])->collapsible();
+    }
+
+    /** @return array<int, Component> */
+    public static function translationForm(Page $record): array
+    {
+        return [
+            TextInput::make('title')->label(__('pages::pages.title'))->required()->maxLength(255),
+            static::bodyField(),
+        ];
+    }
+
+    /** @return array<int, Component> */
+    public static function translationAside(Page $record): array
+    {
+        return [static::seoSection()];
     }
 
     public static function table(Table $table): Table
@@ -139,6 +166,7 @@ class PageResource extends Resource
             'index' => ListPages::route('/'),
             'create' => CreatePage::route('/create'),
             'edit' => EditPage::route('/{record}/edit'),
+            'translate' => TranslateSitePage::route('/{record}/translate/{locale}'),
         ];
     }
 }

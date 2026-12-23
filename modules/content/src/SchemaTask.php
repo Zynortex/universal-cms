@@ -2,6 +2,7 @@
 
 namespace Modules\Content;
 
+use App\Models\Translation;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Modules\Content\Models\ContentType;
@@ -207,6 +208,11 @@ class SchemaTask
                 'clear' => $entry->rewrite($this->without($entry->data ?? [], $task['field'])),
                 default => $entry->rewrite(),
             };
+            $entry->rewriteTranslations(fn (array $values) => match ($task['action']) {
+                'clear' => ['data' => $this->without($values['data'] ?? [], $task['field'])] + $values,
+                'convert' => $this->convertTranslation($type, $task, $values),
+                default => $values,
+            });
         }
 
         if ($entries->isNotEmpty()) {
@@ -229,11 +235,34 @@ class SchemaTask
         }
 
         // Все значения перевелись: запасное поле не понадобилось.
-        if ($task['action'] === 'convert' && ! $type->entries()->whereJsonContainsKey('data->'.$task['backup'])->exists()) {
+        if ($task['action'] === 'convert' && ! $this->isUsed($type, $task['backup'])) {
             $fields = $this->mapField($fields, $task['backup'], fn () => null);
         }
 
         $this->store($type, ['task' => null, 'fields' => $fields]);
+    }
+
+    /** Перевод поля идёт вслед за самим полем: что не переводится в новый вид, остаётся в запасном. */
+    protected function convertTranslation(ContentType $type, array $task, array $values): array
+    {
+        $stored = $values['data'][$task['field']] ?? null;
+
+        if ($stored !== null && ($values['version'] ?? 0) < $task['version']) {
+            [$from, $to] = [$type->allFields()[$task['backup']], $type->allFields()[$task['field']]];
+            $value = $to->kind()?->isTranslatable($to) ? $to->kind()->convertFrom($stored, $from, $to) : null;
+            unset($values['data'][$task['field']]);
+            $values['data'][$value === null ? $task['backup'] : $task['field']] = $value ?? $stored;
+        }
+
+        return ['version' => $task['version']] + $values;
+    }
+
+    protected function isUsed(ContentType $type, string $key): bool
+    {
+        return $type->entries()->whereJsonContainsKey('data->'.$key)->exists()
+            || Translation::query()->where('translatable_type', Entry::translationType())
+                ->whereIn('translatable_id', $type->entries()->select('id'))
+                ->whereJsonContainsKey('data->data->'.$key)->exists();
     }
 
     /** Пишет в базу мимо событий модели: проверки и перестройка здесь уже сделаны. */

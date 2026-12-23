@@ -33,6 +33,7 @@ use Modules\Content\Fields\ToggleField;
 use Modules\Content\Filament\Resources\Entries\Pages\CreateEntry;
 use Modules\Content\Filament\Resources\Entries\Pages\EditEntry;
 use Modules\Content\Filament\Resources\Entries\Pages\ListEntries;
+use Modules\Content\Filament\Resources\Entries\Pages\TranslateEntry;
 use Modules\Content\Models\ContentType;
 use Modules\Content\Models\Entry;
 use Modules\Content\Types;
@@ -145,10 +146,7 @@ class EntryResource extends Resource
                             ->regex(TypeSchema::SLUG)
                             ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('type', $type?->key)),
                     ]),
-                    Section::make('SEO')->schema([
-                        TextInput::make('meta_title')->label(__('content::content.entries.meta_title'))->maxLength(255),
-                        Textarea::make('meta_description')->label(__('content::content.entries.meta_description'))->rows(3)->maxLength(500),
-                    ])->collapsible(),
+                    static::seoSection(),
                 ]),
             ]);
     }
@@ -163,6 +161,31 @@ class EntryResource extends Resource
             ->label($field->label)
             ->helperText($field->hint)
             ->required($field->required && ! $field->kind() instanceof ToggleField), $fields));
+    }
+
+    protected static function seoSection(): Section
+    {
+        return Section::make('SEO')->schema([
+            TextInput::make('meta_title')->label(__('content::content.entries.meta_title'))->maxLength(255),
+            Textarea::make('meta_description')->label(__('content::content.entries.meta_description'))->rows(3)->maxLength(500),
+        ])->collapsible();
+    }
+
+    /** @return array<int, Component> */
+    public static function translationForm(Entry $record): array
+    {
+        return [
+            TextInput::make('title')->label(__('content::content.entries.title'))->required()->maxLength(255),
+            Group::make(array_values(array_map(fn (Field $field) => $field->kind()->translationComponent($field->key, $field)
+                ->label($field->label)
+                ->helperText($field->hint), $record->translatableFields())))->statePath('data'),
+        ];
+    }
+
+    /** @return array<int, Component> */
+    public static function translationAside(Entry $record): array
+    {
+        return [static::seoSection()];
     }
 
     public static function table(Table $table): Table
@@ -240,6 +263,7 @@ class EntryResource extends Resource
             'index' => ListEntries::route('/'),
             'create' => CreateEntry::route('/create'),
             'edit' => EditEntry::route('/{record}/edit'),
+            'translate' => TranslateEntry::route('/{record}/translate/{locale}'),
         ];
     }
 }
