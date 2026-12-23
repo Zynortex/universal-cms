@@ -37,6 +37,17 @@ Cron is optional. It repeats notifications that did not go out (**Forms** module
 
 On some hosting plans `php` in cron is an old version. Use the full path from the panel, for example `/usr/local/bin/ea-php84`. The job works with `proc_open` disabled.
 
+## Cloudflare and other proxies
+
+Behind a proxy every request comes from the address of the proxy. The CMS then counts all visitors as one, and the limits that protect forms and the sign-in page block everybody at once. By default the CMS trusts no proxy, because anybody can send a header with a forged address. Set it up in **Site → Settings → Proxy**:
+
+- **The site is behind Cloudflare**: the header is accepted only from the address ranges of Cloudflare. They are stored in the code (`App\Cms\TrustedProxies`), the site makes no requests for them.
+- **Own proxies**: addresses or ranges, one per line. Use `127.0.0.1` if nginx on the same server stands in front of Apache and Apache does not restore the address itself (`mod_remoteip`, `mod_rpaf`).
+
+Both can be on: visitor → Cloudflare → nginx → Apache. The section shows your own address as the site sees it. Compare it with what any "what is my IP" service says: if they match, the settings are right.
+
+Only `X-Forwarded-For` and `X-Forwarded-Proto` are read. The host name from `X-Forwarded-Host` is ignored, because Cloudflare passes on whatever the visitor sent. `X-Forwarded-Proto` also makes links start with `https://` when only the proxy has the certificate.
+
 ## Work after the answer
 
 Notifications are sent after the visitor has received the page. PHP-FPM and LiteSpeed can close the connection themselves. Apache with PHP as a module cannot, so the CMS sends the exact length of the answer and `Connection: close`. A module gets the same for free by calling Laravel's `defer()`.
@@ -53,6 +64,7 @@ The PHP process itself stays busy until the mail server and Telegram answer or t
 - `.env`, `storage`, `vendor`, `config`, `composer.json`, module sources, logs and sessions cannot be downloaded, also with tricks like `/public/%2e%2e/.env`;
 - PHP files placed in `public/uploads` do not run, whatever their extension;
 - a form whose mail server and Telegram accept the connection and stay silent: the visitor gets the whole answer in a fraction of a second, also behind a proxy, and `schedule:run` repeats the notifications;
+- a site behind a proxy: with the proxy in the settings the CMS sees the address of the visitor, without it a forged header changes nothing;
 - without `mod_rewrite` the site does not open, but its files stay closed too.
 
 The heaviest admin pages take up to 48 MB of memory without OPcache and 17 MB with it.

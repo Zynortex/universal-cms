@@ -76,7 +76,7 @@ return [
     ],
     'settings' => [
         'rate_limit' => 'Submissions from one IP address in 10 minutes',
-        'rate_limit_hint' => 'Protection from spam, :default by default. Raise it if the site is behind a proxy such as Cloudflare: then many visitors share one address.',
+        'rate_limit_hint' => 'Protection from spam, :default by default. If the site is behind a proxy such as Cloudflare, set it up in the Proxy section on this page: otherwise all visitors share one limit.',
     ],
     'errors' => [
         'check' => 'Please check the form.',

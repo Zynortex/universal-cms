@@ -8,11 +8,14 @@ use App\Cms\Mail\MailSettings;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
 use App\Cms\Themes\ThemeSettings;
+use App\Cms\TrustedProxies;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -90,6 +93,26 @@ class SiteSettings extends Page
                         ->required(),
                 ]),
             ...app(ThemeSettings::class)->components(),
+            Section::make(__('admin.settings.proxy'))
+                ->description(fn () => app(TrustedProxies::class)->hint(request()))
+                ->schema([
+                    Toggle::make('proxy_cloudflare')
+                        ->label(__('admin.settings.proxy_cloudflare'))
+                        ->helperText(__('admin.settings.proxy_cloudflare_hint')),
+                    Textarea::make('proxy_addresses')
+                        ->label(__('admin.settings.proxy_addresses'))
+                        ->helperText(__('admin.settings.proxy_addresses_hint'))
+                        ->placeholder("127.0.0.1\n10.0.0.0/8")
+                        ->rows(3)
+                        ->maxLength(2000)
+                        ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
+                            foreach (TrustedProxies::parse($value) as $address) {
+                                if (! TrustedProxies::isValid($address)) {
+                                    $fail(__('admin.settings.proxy_invalid', ['address' => $address]));
+                                }
+                            }
+                        }),
+                ]),
         ];
 
         return $schema

@@ -4,6 +4,7 @@ import glob
 import json
 import os
 import re
+import socket
 import struct
 import sys
 import time
@@ -191,6 +192,30 @@ with sync_playwright() as p:
         page.goto(BASE + '/')
         loaded = page.evaluate("[...document.styleSheets].some(s => s.href.includes('/theme-assets/%s/') && s.cssRules.length > 20)" % theme)
         check(f'theme {theme}: chosen in the settings, the home page is styled', loaded and page.locator('h1').count() == 1)
+
+    def seen_address(address, headers=None):
+        """The address of the visitor, as the settings page shows it."""
+        context = browser.new_context(locale='en-US', extra_http_headers=headers or {})
+        tab = context.new_page()
+        sign_in(tab, address)
+        tab.goto(address + '/admin/settings')
+        found = re.search(r'as the site sees it: (\S+)\. The connection came from (\S+)\.', tab.locator('main').inner_text())
+        context.close()
+        return found.groups() if found else None
+
+    me = socket.gethostbyname(socket.gethostname())
+    forged = {'X-Forwarded-For': '203.0.113.7'}
+    seen = seen_address('http://proxied.test', forged)
+    check('an unknown proxy is not trusted', seen == ('127.0.0.1', '127.0.0.1'), seen)
+    page.goto(BASE + '/admin/settings')
+    page.wait_for_load_state('networkidle')
+    page.locator('textarea[id="form.proxy_addresses"]').fill('127.0.0.1')
+    submit(page)
+    page.get_by_text('Settings saved').first.wait_for()
+    seen = seen_address('http://proxied.test', forged)
+    check('behind a known proxy the real address is seen, not the forged one', seen == (me, '127.0.0.1'), f'{seen}, expected {me}')
+    seen = seen_address(BASE, forged)
+    check('without a proxy the forged address is ignored', seen == (me, me), f'{seen}, expected {me}')
 
     status = report(BASE)
     browser.close()
