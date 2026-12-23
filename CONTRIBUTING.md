@@ -23,7 +23,7 @@ php artisan cms:install     # SQLite by default
 php artisan serve           # site at http://127.0.0.1:8000, admin panel at /admin
 ```
 
-`scripts/build-release.sh` builds the hosting archive in `build/`.
+`scripts/build-release.sh` builds the hosting archive in `build/`. `scripts/test-hosting.sh` installs it on an imitation of shared hosting (Docker) and checks the site in a browser.
 
 ## Before a pull request
 

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Installs the release zip on an imitation of shared hosting in three ways and checks each site in a browser.
+# Usage: scripts/build-release.sh && scripts/test-hosting.sh
+# The containers keep running afterwards: docker compose -f docker/hosting/compose.yml stop
+set -euo pipefail
+export MSYS_NO_PATHCONV=1
+
+cd "$(dirname "$0")/.."
+ZIP="$(ls -t build/universal-cms-*.zip | head -1)"
+COMPOSE=(docker compose -f docker/hosting/compose.yml)
+echo "Testing $ZIP"
+
+# A new container each time: an empty /home, like a new hosting account.
+"${COMPOSE[@]}" up -d --build --wait --force-recreate --renew-anon-volumes >/dev/null 2>&1
+
+"${COMPOSE[@]}" exec -T mysql mysql -uroot -proot 2>/dev/null <<'SQL'
+CREATE DATABASE cms_root;   CREATE USER cms_root   IDENTIFIED BY 'secret'; GRANT ALL ON cms_root.*   TO cms_root;
+CREATE DATABASE cms_public; CREATE USER cms_public IDENTIFIED BY 'secret'; GRANT ALL ON cms_public.* TO cms_public;
+CREATE DATABASE cms_folder; CREATE USER cms_folder IDENTIFIED BY 'secret'; GRANT ALL ON cms_folder.* TO cms_folder;
+SQL
+
+# "Upload and extract" in the file manager: nothing else is done on the server.
+"${COMPOSE[@]}" exec -T web sh -c 'cat > /tmp/cms.zip; mkdir -p /home/root /home/public /home/folder; chown www-data /home/*' < "$ZIP"
+"${COMPOSE[@]}" exec -T -u www-data web sh -c '
+    for d in root public folder; do unzip -q /tmp/cms.zip -d /home/$d & done; wait
+    mv /home/folder/universal-cms /home/folder/cms; echo "Another site" > /home/folder/index.html'
+
+declare -A SITES=([cms_root]=http://root.test [cms_public]=http://public.test [cms_folder]=http://folder.test/cms)
+status=0
+
+run() { # run <script> <log suffix>: all three sites at once
+    local pids=() db
+    for db in "${!SITES[@]}"; do
+        "${COMPOSE[@]}" exec -T browser python "/tests/$1" "${SITES[$db]}" "$db" > "build/hosting-$db-$2.log" 2>&1 & pids+=($!)
+    done
+    for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+    for db in "${!SITES[@]}"; do echo "== ${SITES[$db]}, $2"; if tail -1 "build/hosting-$db-$2.log" | grep -qE 'all passed|nothing leaks'; then tail -1 "build/hosting-$db-$2.log"; else cat "build/hosting-$db-$2.log"; fi; done
+}
+
+run scenario.py browser
+
+# Files an attacker would love to find or run.
+"${COMPOSE[@]}" exec -T -u www-data web sh -c '
+    for site in /home/root/universal-cms /home/public/universal-cms /home/folder/cms; do
+        echo bait-secret > $site/storage/app/bait.txt; echo bait-secret >> $site/storage/logs/laravel.log
+        for f in bait.php bait.PHP bait.phtml bait.phar bait.php7 bait.php.jpg bait.jpg.php; do echo "<?php echo \"bait-executed-\".(40+2);" > $site/public/uploads/$f; done
+        echo "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>" > $site/public/uploads/bait.svg
+    done'
+run protection.py protection
+
+echo "== Without mod_rewrite"
+"${COMPOSE[@]}" exec -T web sh -c 'a2dismod -f rewrite && apache2ctl graceful' >/dev/null 2>&1; sleep 2
+"${COMPOSE[@]}" exec -T browser python /tests/protection.py http://root.test > build/hosting-no-rewrite.log 2>&1 || status=1
+"${COMPOSE[@]}" exec -T browser python /tests/protection.py http://folder.test/cms >> build/hosting-no-rewrite.log 2>&1 || status=1
+grep -E 'FAIL|nothing leaks|problems' build/hosting-no-rewrite.log || true
+"${COMPOSE[@]}" exec -T web sh -c 'a2enmod rewrite && apache2ctl graceful' >/dev/null 2>&1
+
+echo "== The heaviest requests: MB, ms, address"
+"${COMPOSE[@]}" exec -T web sh -c 'sort -rn /tmp/memory.log | awk -F"\t" "!seen[\$3]++" | head -6; echo "slowest:"; sort -t"$(printf "\t")" -k2 -rn /tmp/memory.log | head -3'
+
+echo "== PHP errors"
+errors="$("${COMPOSE[@]}" logs web 2>&1 | grep -E 'PHP (Fatal|Warning|Parse)|Allowed memory|Maximum execution' || true; "${COMPOSE[@]}" exec -T web sh -c 'grep -hE "\.(ERROR|CRITICAL|EMERGENCY)" /home/*/*/storage/logs/laravel.log' || true)"
+if [ -n "$errors" ]; then echo "$errors" | cut -c1-400 | sort | uniq -c | head -20; status=1; else echo none; fi
+
+exit $status

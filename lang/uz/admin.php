@@ -44,6 +44,7 @@ return [
         'save' => 'Saqlash',
         'saved' => 'Sozlamalar saqlandi',
     ],
+    'upload_limit' => 'Ko‘pi bilan :size. Cheklovni hosting belgilaydi.',
     'media' => [
         'singular' => 'fayl',
         'plural' => 'Mediafayllar',

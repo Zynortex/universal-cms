@@ -44,6 +44,7 @@ return [
         'save' => 'Save',
         'saved' => 'Settings saved',
     ],
+    'upload_limit' => 'Up to :size. The limit is set by the hosting.',
     'media' => [
         'singular' => 'file',
         'plural' => 'Media',
