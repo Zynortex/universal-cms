@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Modules\Content\Field;
 use Modules\Content\MediaPool;
@@ -22,6 +23,13 @@ class Entry extends Model
     protected $table = 'content_entries';
 
     protected $fillable = ['type', 'title', 'slug', 'status', 'published_at', 'data', 'meta_title', 'meta_description', 'user_id'];
+
+    /**
+     * Данные из базы, уже переведённые в новый вид поля. Пока идёт перевод, они не совпадают с getOriginal('data').
+     *
+     * @var array<string, mixed>|null
+     */
+    protected ?array $upgraded = null;
 
     protected $attributes = ['status' => 'draft', 'data' => '{}'];
 
@@ -41,6 +49,8 @@ class Entry extends Model
 
     protected static function booted(): void
     {
+        static::retrieved(fn (Entry $entry) => $entry->upgrade());
+
         static::saving(function (Entry $entry) {
             if ($entry->status === 'published' && ! $entry->published_at) {
                 $entry->published_at = now();
@@ -67,6 +77,7 @@ class Entry extends Model
         });
 
         if ($saved) {
+            $this->upgraded = null;
             app(Hooks::class)->fire('entry.saved', $this);
         }
 
@@ -133,6 +144,19 @@ class Entry extends Model
         return $rows;
     }
 
+    /**
+     * Перестраивает запись после изменения типа: индекс, текст для поиска, данные. Дату изменения и события не трогает.
+     *
+     * @param  array<string, mixed>|null  $data
+     */
+    public function rewrite(?array $data = null): void
+    {
+        $this->data = $data ?? $this->data ?? [];
+        $this->search_text = $this->searchText();
+        DB::table('content_entries')->where('id', $this->getKey())->update(Arr::only($this->getAttributes(), ['data', 'search_text', 'schema_version']));
+        $this->reindex();
+    }
+
     /** Строит индекс записи заново из её данных. */
     public function reindex(): void
     {
@@ -190,13 +214,11 @@ class Entry extends Model
         }
 
         $new = $this->data ?? [];
-        $old = (array) $this->getOriginal('data');
+        $old = $this->upgraded ?? (array) $this->getOriginal('data');
         $data = array_diff_key($old, $type->activeFields());
-        $text = [];
 
         foreach ($type->activeFields() as $key => $field) {
             $value = $field->kind()->clean($new[$key] ?? null, $field, $old[$key] ?? null);
-            $text[] = $field->kind()->searchText($value, $field);
 
             if ($value !== null) {
                 $data[$key] = $value;
@@ -205,6 +227,41 @@ class Entry extends Model
 
         $this->data = $data;
         $this->schema_version = $type->schema_version;
-        $this->search_text = trim(implode("\n", array_filter($text))) ?: null;
+        $this->search_text = $this->searchText();
+    }
+
+    protected function searchText(): ?string
+    {
+        $text = [];
+
+        foreach ($this->contentType()?->activeFields() ?? [] as $key => $field) {
+            $text[] = $field->kind()->searchText($this->data[$key] ?? null, $field);
+        }
+
+        return trim(implode("\n", array_filter($text))) ?: null;
+    }
+
+    /** Вид поля сменили, а до этой записи очередь ещё не дошла: читаем её уже в новом виде. */
+    protected function upgrade(): void
+    {
+        $type = $this->contentType();
+        $task = $type?->task;
+
+        if (($task['action'] ?? null) !== 'convert' || ! isset($this->attributes['data'], $this->attributes['schema_version']) || $this->schema_version >= $task['version']) {
+            return;
+        }
+
+        [$from, $to] = [$type->allFields()[$task['backup']], $type->allFields()[$task['field']]];
+        $data = $this->data;
+        $stored = $data[$to->key] ?? null;
+
+        if ($stored !== null && $to->kind()) {
+            $value = $to->kind()->convertFrom($stored, $from, $to);
+            unset($data[$to->key]);
+            $data[$value === null ? $from->key : $to->key] = $value ?? $stored;
+        }
+
+        $this->data = $this->upgraded = $data;
+        $this->schema_version = $task['version'];
     }
 }

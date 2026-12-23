@@ -118,4 +118,26 @@ abstract class FieldType
     {
         return [];
     }
+
+    /**
+     * Из каких видов поле можно сделать, не теряя данных: ключи видов.
+     *
+     * @return array<int, string>
+     */
+    public function convertsFrom(): array
+    {
+        return [];
+    }
+
+    /** Значение другого вида в виде этого поля. Перевести нельзя: null, прежнее значение останется в скрытом поле. */
+    public function convertFrom(mixed $stored, Field $from, Field $to): mixed
+    {
+        return $this->clean($from->kind()->toText($stored, $from), $to);
+    }
+
+    /** Значение обычным текстом: из него получаются значения других видов. */
+    public function toText(mixed $stored, Field $field): string
+    {
+        return is_scalar($stored) ? (string) $stored : '';
+    }
 }

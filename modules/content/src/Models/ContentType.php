@@ -2,10 +2,13 @@
 
 namespace Modules\Content\Models;
 
+use App\Cms\Modules\ModuleManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 use Modules\Content\Field;
 use Modules\Content\InvalidSchema;
+use Modules\Content\SchemaTask;
 use Modules\Content\Types;
 
 class ContentType extends Model
@@ -20,7 +23,7 @@ class ContentType extends Model
 
     protected function casts(): array
     {
-        return ['has_archive' => 'boolean', 'per_page' => 'integer', 'fields' => 'array', 'schema_version' => 'integer'];
+        return ['has_archive' => 'boolean', 'per_page' => 'integer', 'fields' => 'array', 'schema_version' => 'integer', 'task' => 'array'];
     }
 
     protected static function booted(): void
@@ -30,22 +33,24 @@ class ContentType extends Model
             $type->key = $type->getOriginal('key');
 
             if ($type->isDirty('fields')) {
+                app(SchemaTask::class)->ensureFree($type);
                 $type->fields = self::keepMissing($type->fields, (array) $type->getOriginal('fields'));
                 $type->schema_version++;
             }
         });
 
         static::deleting(function (ContentType $type) {
-            if ($count = $type->entries()->count()) {
-                throw new InvalidSchema(__('content::content.types.has_entries', ['count' => $count]));
+            if ($problem = $type->deletionProblem()) {
+                throw new InvalidSchema($problem);
             }
         });
 
         static::saved(function (ContentType $type) {
             app(Types::class)->flush();
 
-            if ($type->wasChanged('fields') && self::indexedKeys($type->fields) !== self::indexedKeys((array) json_decode((string) $type->getPrevious()['fields'], true))) {
-                $type->reindex();
+            if ($type->wasChanged('fields') && self::signature($type->fields) !== self::signature((array) json_decode((string) $type->getPrevious()['fields'], true))) {
+                $type->syncOriginal();
+                app(SchemaTask::class)->start($type, 'reindex');
             }
         });
         static::deleted(fn () => app(Types::class)->flush());
@@ -79,20 +84,33 @@ class ContentType extends Model
         return $this->fieldObjects;
     }
 
-    /** Строит индекс всех записей типа: нужно, когда поле отметили для фильтров. */
-    public function reindex(): void
+    /** Почему тип нельзя удалить, или null. */
+    public function deletionProblem(): ?string
     {
-        $this->entries()->chunkById(200, fn ($entries) => $entries->each->reindex());
+        if ($count = $this->entries()->count()) {
+            return __('content::content.types.has_entries', ['count' => $count]);
+        }
+
+        $modules = app(ModuleManager::class);
+
+        return $this->module && $modules->isEnabled($this->module)
+            ? __('content::content.types.from_module', ['module' => $modules->find($this->module)?->title() ?? $this->module])
+            : null;
     }
 
-    /** @return array<int, string> */
-    protected static function indexedKeys(array $fields): array
+    /**
+     * Всё, от чего зависят индекс и текст для поиска. Подписи, подсказки и порядок полей записей не касаются.
+     *
+     * @param  array<int, array<string, mixed>>  $fields
+     * @return array<string, mixed>
+     */
+    protected static function signature(array $fields): array
     {
-        $keys = array_map(fn (array $data) => ($field = Field::fromArray($data))->isActive() && $field->isIndexed() ? $field->key : null, $fields);
-        $keys = array_values(array_filter($keys));
-        sort($keys);
+        $fields = array_filter($fields, fn (array $field) => Field::fromArray($field)->isActive());
+        $fields = array_map(fn (array $field) => Arr::only($field, ['key', 'type', 'filter', 'settings']), array_column($fields, null, 'key'));
+        ksort($fields);
 
-        return $keys;
+        return $fields;
     }
 
     public function permission(): string
@@ -117,6 +135,13 @@ class ContentType extends Model
         $old = array_column($old, null, 'key');
 
         foreach ($new as $index => $field) {
+            $before = $old[$field['key']] ?? null;
+
+            // Ключ занят полем другого вида, возможно скрытым: его данные новое поле прочитало бы неправильно.
+            if ($before && $before['type'] !== $field['type']) {
+                throw new InvalidSchema(__('content::content.errors.kind_changed', ['field' => $before['label'], 'key' => $field['key']]));
+            }
+
             if (isset($field['settings']['fields'], $old[$field['key']]['settings']['fields'])) {
                 $new[$index]['settings']['fields'] = self::keepMissing($field['settings']['fields'], $old[$field['key']]['settings']['fields']);
             }

@@ -4,6 +4,7 @@ namespace Modules\Content;
 
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
+use Illuminate\Console\Scheduling\Schedule;
 use Modules\Content\Filament\Resources\Entries\EntryResource;
 use Modules\Content\Http\Controllers\EntryController;
 use Modules\Content\Models\ContentType;
@@ -26,6 +27,15 @@ class ContentServiceProvider extends ModuleServiceProvider
 
     public function bootModule(Hooks $hooks): void
     {
+        // Ошибка в чужом файле или недоделанная миграция не должны останавливать сайт.
+        rescue(fn () => $this->app->make(ModuleTypes::class)->sync());
+
+        // Страницу типа закрыли раньше, чем все его записи обработаны.
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule
+            ->call(fn () => app(SchemaTask::class)->runPending())
+            ->name('content:schema-tasks')
+            ->everyMinute());
+
         // Раньше модуля "Страницы": его страница с таким же адресом не должна закрыть целый раздел.
         $hooks->addFilter('front.resolve', fn ($response, string $path) => $response ?? EntryController::resolve($path), 50);
 

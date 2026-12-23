@@ -183,6 +183,12 @@ def add_field(page, label, kind, inside=None, switches=()):
     return field
 
 
+def choose(page, name, option):
+    """Picks an option of a select in the open window and waits until the window is updated."""
+    with page.expect_response(lambda r: '/livewire' in r.url):
+        page.locator(f'.fi-modal select[id$=".{name}"]').select_option(label=option)
+
+
 def content(page):
     """A type of content made by the owner without code: the type, its section in the admin panel, the pages on the site."""
     page.goto(BASE + '/admin/content-types/create')
@@ -231,6 +237,41 @@ def content(page):
     check('content: the list and the entry open on the site', page.url == BASE + '/apartments/two-rooms-near-the-park' and all(part in text for part in ('52,000\u00a0USD', 'A bright kitchen', 'Kitchen', '14\u00a0sq m')), text)
     check('content: the uploaded picture is shown', page.locator('main .entry-images img').evaluate('i => i.complete && i.naturalWidth > 0'))
     page.screenshot(path='/build/hosting-content-site.png', full_page=True)
+
+    # The kind of a field is changed: the value stays.
+    page.goto(BASE + '/admin/content-types')
+    page.locator('tbody a', has_text='Apartments').first.click()
+    page.wait_for_url(re.compile(r'/admin/content-types/\d+/edit'))
+    page.wait_for_load_state('networkidle')
+    page.get_by_role('button', name='Fields and data').click()
+    page.locator('.fi-dropdown-list-item', has_text='Change the kind of a field').click()
+    choose(page, 'field', 'Price')
+    choose(page, 'kind', 'Text')
+    page.get_by_text('Filled values: 1, will be converted: 1.').wait_for()
+    page.screenshot(path='/build/hosting-content-convert.png')
+    page.locator('.fi-modal button[type=submit]').last.click()
+    page.get_by_text('The type is changed').first.wait_for()
+    page.wait_for_load_state('networkidle')
+    text = page.request.get(BASE + '/apartments/two-rooms-near-the-park').text()
+    check('content: a number is turned into a text and keeps its value', '52000' in text and 'USD' not in text, text[-1500:])
+
+    # The type is saved to a file and read back.
+    page.get_by_role('button', name='Fields and data').click()
+    with page.expect_download() as download:
+        page.locator('.fi-dropdown-list-item', has_text='Export to a file').click()
+    with open(download.value.path(), 'rb') as saved:
+        data = json.loads(saved.read())
+    check('content: the type is exported', data['key'] == 'apartments' and [f['key'] for f in data['fields']] == ['price', 'about', 'photo', 'rooms'], data)
+    data.update(key='houses', slug='houses', title='Houses', singular='House')
+    page.goto(BASE + '/admin/content-types')
+    page.wait_for_load_state('networkidle')
+    page.get_by_role('button', name='Import').click()
+    upload(page, 'houses.json', json.dumps(data).encode(), 'application/json', '.fi-modal')
+    page.get_by_text('A new type “Houses” with the address /houses.').wait_for()
+    page.screenshot(path='/build/hosting-content-import.png')
+    page.locator('.fi-modal button[type=submit]').last.click()
+    page.wait_for_url(re.compile(r'/admin/content-types/\d+/edit'))
+    check('content: a type is imported from a file', page.request.get(BASE + '/houses').status == 200)
 
 
 SCENARIOS = {'forms': forms, 'seo': seo, 'search': search, 'gallery': gallery, 'content': content}
