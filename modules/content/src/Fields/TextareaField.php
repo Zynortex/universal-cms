@@ -46,4 +46,9 @@ class TextareaField extends FieldType
     {
         return ['text', 'number', 'date', 'select'];
     }
+
+    public function canList(): bool
+    {
+        return false;
+    }
 }

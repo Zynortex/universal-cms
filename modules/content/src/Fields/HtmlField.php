@@ -67,4 +67,9 @@ class HtmlField extends FieldType
 
         return $this->clean(implode('', array_map(fn (string $text) => '<p>'.nl2br(e($text)).'</p>', $paragraphs)), $to);
     }
+
+    public function canList(): bool
+    {
+        return false;
+    }
 }

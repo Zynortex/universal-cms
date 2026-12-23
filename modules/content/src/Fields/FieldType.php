@@ -140,4 +140,10 @@ abstract class FieldType
     {
         return is_scalar($stored) ? (string) $stored : '';
     }
+
+    /** Помещается ли значение в карточку списка: одна строка или картинка. */
+    public function canList(): bool
+    {
+        return true;
+    }
 }

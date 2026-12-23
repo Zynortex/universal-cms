@@ -29,7 +29,7 @@ class TypeTransfer
         return json_encode([
             'format' => self::FORMAT,
             'version' => self::VERSION,
-            ...Arr::only($type->attributesToArray(), ['key', 'slug', 'title', 'singular', 'icon', 'has_archive', 'per_page']),
+            ...Arr::only($type->attributesToArray(), ['key', 'slug', 'title', 'singular', 'icon', 'has_archive', 'per_page', 'home_count']),
             'fields' => $this->visible($type->fields),
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
     }
@@ -86,7 +86,7 @@ class TypeTransfer
             // Адрес оставляем прежний: на него уже ведут ссылки.
             $values = Arr::except($data, ['key', 'slug', 'fields']);
 
-            foreach (['title' => 'types.name', 'singular' => 'types.singular', 'icon' => 'types.icon', 'per_page' => 'types.per_page', 'has_archive' => 'types.has_archive'] as $name => $label) {
+            foreach (['title' => 'types.name', 'singular' => 'types.singular', 'icon' => 'types.icon', 'per_page' => 'types.per_page', 'home_count' => 'types.home_count', 'has_archive' => 'types.has_archive'] as $name => $label) {
                 if ($type->{$name} !== $values[$name]) {
                     $lines[] = __('content::content.import.changed', ['name' => __('content::content.'.$label)]);
                 }
