@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Cms\Hooks;
 use App\Cms\Install\Installer;
 use App\Cms\Modules\ModuleManager;
 use App\Cms\Settings;
@@ -116,6 +117,28 @@ class InstallerTest extends TestCase
 
         // Повторно установить нельзя.
         $this->get('/install')->assertRedirect('/');
+    }
+
+    public function test_modules_take_part_in_the_installation(): void
+    {
+        $calls = [];
+        $hooks = app(Hooks::class);
+        $hooks->on('cms.installed', function (mixed ...$args) use (&$calls): void {
+            $calls[] = array_map(get_debug_type(...), $args);
+        });
+        $hooks->addFilter('install.menu_items', function (mixed ...$args) use (&$calls): array {
+            $calls[] = array_map(get_debug_type(...), $args);
+
+            return [...$args[0], ['label' => 'Своё', 'url' => '/mine', 'new_tab' => false, 'children' => []]];
+        }, 100);
+
+        $this->post('/install', [
+            'locale' => 'ru', 'site_name' => 'Сайт', 'db_connection' => 'sqlite', 'admin_name' => 'Имя', 'admin_email' => 'owner@example.com',
+            'admin_password' => 'secret-password', 'admin_password_confirmation' => 'secret-password',
+        ])->assertRedirect('/admin');
+
+        $this->assertSame([[User::class], ['array']], $calls);
+        $this->assertContains('Своё', array_column(Menu::query()->where('location', 'main')->value('items'), 'label'));
     }
 
     public function test_installer_reports_bad_database_credentials(): void

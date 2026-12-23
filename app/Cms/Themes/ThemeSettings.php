@@ -174,7 +174,7 @@ class ThemeSettings
     protected function block(string $shortcode): ?HtmlString
     {
         $source = e(trim($shortcode));
-        $html = trim((string) $this->hooks->filter('content.html', $source));
+        $html = trim((string) $this->hooks->filter('content.html', $source, null));
 
         return $html === '' || $html === $source ? null : new HtmlString($html);
     }

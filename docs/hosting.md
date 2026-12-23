@@ -86,10 +86,11 @@ The PHP process itself stays busy until the mail server and Telegram answer or t
 - PHP files placed in `public/uploads` do not run, whatever their extension;
 - a form whose mail server and Telegram accept the connection and stay silent: the visitor gets the whole answer in a fraction of a second, also behind a proxy, and `schedule:run` repeats the notifications;
 - a site behind a proxy: with the proxy in the settings the CMS sees the address of the visitor, without it a forged header changes nothing;
+- drafts, preview, history and restore; a second language with its own addresses and the switcher; the REST API; ready pages without cookies and tokens; a content type with a number, HTML, a picture and repeating rows, its export and import;
 - updates from the admin panel on MySQL in a subfolder and on SQLite: a successful one, a migration that damages the data and fails, PHP stopped in the middle of a migration, a browser closed halfway;
 - without `mod_rewrite` the site does not open, but its files stay closed too.
 
-The heaviest admin pages take up to 48 MB of memory without OPcache and 17 MB with it.
+The heaviest admin pages take up to 60 MB of memory without OPcache; making a large preview of a photo takes 72 MB. Repeated requests with OPcache need much less.
 
 To repeat the test:
 

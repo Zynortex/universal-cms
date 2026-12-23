@@ -15,7 +15,7 @@ A small modular CMS for ordinary PHP hosting: a compact core, everything else is
 - **Ready pages:** a file cache for guests, cleared by any change of content. See [Ready pages](docs/hosting.md#ready-pages).
 - **Updates from the admin panel:** upload the zip of a new version; the CMS copies the database, replaces the files and goes back by itself if something fails. See [Updating the CMS](docs/updating.md).
 
-> The project is young (version 0.x). The module API may still change before 1.0.
+> The project is young (version 0.x). The module API may still change before 1.0, by the rules in [The stable API](docs/api-v1.md).
 
 ## Screenshots
 
@@ -169,9 +169,8 @@ Migrations, admin sections, permissions, translations, themes and the full list 
 
 ## Roadmap
 
-- Revisions and draft changes
 - Visual block-based page editor
-- A frozen module API v1
+- A frozen module API and version 1.0: the proposal is in [The stable API](docs/api-v1.md)
 
 ## Contributing
 
