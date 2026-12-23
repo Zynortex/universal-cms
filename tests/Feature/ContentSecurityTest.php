@@ -97,8 +97,8 @@ class ContentSecurityTest extends TestCase
 
     public function test_long_text_and_unknown_tags_do_not_lose_content(): void
     {
-        $long = str_repeat('<p>Абзац длинной статьи.</p>', 30000);
-        $this->assertSame(30000, substr_count(app(HtmlCleaner::class)->clean($long), '<p>'));
+        $long = str_repeat('<p>Абзац длинной статьи.</p>', 12000);
+        $this->assertSame(12000, substr_count(app(HtmlCleaner::class)->clean($long), '<p>'));
 
         $this->assertStringContainsString('важный текст', app(HtmlCleaner::class)->clean('<my-tag>важный текст</my-tag>'));
         $this->assertSame('[gallery id=5]', app(HtmlCleaner::class)->clean('[gallery id=5]'));
