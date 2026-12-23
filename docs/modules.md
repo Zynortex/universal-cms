@@ -27,3 +27,13 @@ The template is `forms::form`; a theme can replace it with `views/modules/forms/
 - **Redirects** answer 301 on an old address and count the visits. An old address may include parameters (`/index.php?id=5`), so links from a previous site keep working. Without them, the parameters of the visitor are passed on. Loops and redirects from the admin panel are refused.
 
 Permission: `seo.manage`.
+
+## Search
+
+A `/search` page and, in themes that support it, a search box in the header.
+
+- It looks through published pages, posts and albums. Letter case, `ё` and the kind of apostrophe in Uzbek words do not matter. A result contains every word of the query.
+- Matches in titles go first, then newer material. The words are highlighted, ten results per page.
+- It works the same on SQLite, MySQL and MariaDB without extra services. Each source gives at most 200 results, to fit into the memory of cheap hosting. For a site with tens of thousands of posts, use an external search service.
+
+The module does not know other modules. To make your content searchable, see [Search](extending.md#search).
