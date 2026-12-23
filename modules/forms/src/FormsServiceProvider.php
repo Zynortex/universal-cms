@@ -7,16 +7,19 @@ use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
 use Modules\Forms\Http\Controllers\SubmitController;
+use Modules\Forms\Http\Middleware\RetryNotifications;
 use Modules\Forms\Models\Form;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class FormsServiceProvider extends ModuleServiceProvider
 {
-    public function bootModule(Hooks $hooks): void
+    public function bootModule(Hooks $hooks, Kernel $kernel): void
     {
         $hooks->addFilter('content.html', fn (string $html) => Shortcodes::replace(
             $html,
@@ -44,6 +47,19 @@ class FormsServiceProvider extends ModuleServiceProvider
         ]);
 
         $this->keepInputWhenSessionExpires();
+        $this->retryNotifications($kernel);
+    }
+
+    /** Повторы неудавшихся уведомлений: через cron (schedule:run), а если его нет, во время посещений сайта. */
+    protected function retryNotifications(Kernel $kernel): void
+    {
+        // Вызов, а не команда: для команды нужен proc_open, который на хостинге часто отключён.
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule
+            ->call(fn () => app(Notifier::class)->notifyDue(limit: 100, seconds: 45))
+            ->name('forms:notifications')
+            ->everyMinute());
+
+        $kernel->appendMiddlewareToGroup('web', RetryNotifications::class);
     }
 
     /** Страница с формой долго была открыта, и сессия истекла: возвращаем посетителя к форме вместе с тем, что он ввёл. */

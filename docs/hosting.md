@@ -10,7 +10,7 @@ Universal CMS is made for ordinary PHP hosting: upload a zip, open the site, fil
 - `memory_limit` of 128 MB and `max_execution_time` of 30 seconds are enough.
 - The folders `storage`, `bootstrap/cache`, `modules`, `themes`, `public` and the file `.env` must be writable. On most hosting they already are.
 
-SSH, Composer, Node.js, Redis, cron and a queue worker are not needed. Functions such as `exec`, `shell_exec`, `proc_open` and `symlink` may be disabled.
+SSH, Composer, Node.js, Redis and a queue worker are not needed; [cron](#cron) is optional. Functions such as `exec`, `shell_exec`, `proc_open` and `symlink` may be disabled.
 
 ## Installation
 
@@ -27,6 +27,22 @@ SSH, Composer, Node.js, Redis, cron and a queue worker are not needed. Functions
 
 In the second and third layouts the `.htaccess` file in the CMS folder sends every request to `public/`. Choose the first layout if the control panel lets you: then the code and `.env` are outside the web folder altogether.
 
+## Cron
+
+Cron is optional. It repeats notifications that did not go out (**Forms** module) on time; without it they are repeated when somebody opens the site, at most once a minute. If your control panel has **Cron Jobs**, add one job for the whole CMS, every minute or as often as the hosting allows:
+
+```
+* * * * * cd /home/USER/universal-cms && php artisan schedule:run > /dev/null 2>&1
+```
+
+On some hosting plans `php` in cron is an old version. Use the full path from the panel, for example `/usr/local/bin/ea-php84`. The job works with `proc_open` disabled.
+
+## Work after the answer
+
+Notifications are sent after the visitor has received the page. PHP-FPM and LiteSpeed can close the connection themselves. Apache with PHP as a module cannot, so the CMS sends the exact length of the answer and `Connection: close`. A module gets the same for free by calling Laravel's `defer()`.
+
+The PHP process itself stays busy until the mail server and Telegram answer or their time runs out: up to 8 and 5 seconds. A hosting plan with very few simultaneous processes may feel it if there are many submissions at that moment.
+
 ## What has been tested
 
 `scripts/test-hosting.sh` builds a copy of a cheap hosting account in Docker and goes through the whole path in a real browser, in all three layouts:
@@ -36,6 +52,7 @@ In the second and third layouts the `.htaccess` file in the CMS folder sends eve
 - the zip is extracted, everything else is done in the browser: the installer, signing in, a post with a cover, a picture in the media library, a module from a zip that is then enabled and disabled, menu links, `sitemap.xml`;
 - `.env`, `storage`, `vendor`, `config`, `composer.json`, module sources, logs and sessions cannot be downloaded, also with tricks like `/public/%2e%2e/.env`;
 - PHP files placed in `public/uploads` do not run, whatever their extension;
+- a form whose mail server and Telegram accept the connection and stay silent: the visitor gets the whole answer in a fraction of a second, also behind a proxy, and `schedule:run` repeats the notifications;
 - without `mod_rewrite` the site does not open, but its files stay closed too.
 
 The heaviest admin pages take up to 48 MB of memory without OPcache and 17 MB with it.

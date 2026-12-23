@@ -1,6 +1,7 @@
 <?php
 
 use App\Cms\Install\Installer;
+use App\Http\Middleware\AnswerBeforeDeferredWork;
 use App\Http\Middleware\EnsureInstalled;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,6 +25,8 @@ return Application::configure(basePath: $basePath)
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Первым: он смотрит на ответ, который уже прошёл через всех остальных.
+        $middleware->prepend(AnswerBeforeDeferredWork::class);
         $middleware->web(append: [EnsureInstalled::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

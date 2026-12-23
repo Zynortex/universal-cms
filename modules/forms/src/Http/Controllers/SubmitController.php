@@ -27,7 +27,7 @@ class SubmitController
 
     protected const RATE_WINDOW = 600;
 
-    public function __invoke(Request $request, string $slug): RedirectResponse
+    public function __invoke(Request $request, Notifier $notifier, string $slug): RedirectResponse
     {
         $form = Form::query()->active()->where('slug', $slug)->firstOrFail();
 
@@ -69,10 +69,10 @@ class SubmitController
                     : trim((string) ($values[$field['key']] ?? '')),
             ], $form->fieldList()),
             'page_url' => $this->pageUrl($request),
-        ]);
+        ] + $notifier->plan($form));
 
         // Работника очереди на хостинге нет: уведомления уходят в этом же процессе, но уже после ответа посетителю.
-        defer(fn () => app(Notifier::class)->notify($submission))->always();
+        defer(fn () => $notifier->notify($submission))->always();
 
         return $this->success($form);
     }

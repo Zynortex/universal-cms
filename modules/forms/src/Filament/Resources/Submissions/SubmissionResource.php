@@ -27,6 +27,8 @@ class SubmissionResource extends Resource
 {
     use ChecksPermission;
 
+    protected const STATE_COLORS = ['none' => 'gray', 'sent' => 'success', 'sending' => 'info', 'waiting' => 'warning', 'failed' => 'danger'];
+
     protected static string $permission = 'forms.submissions';
 
     protected static ?string $model = Submission::class;
@@ -82,9 +84,15 @@ class SubmissionResource extends Resource
                     ->schema([
                         TextEntry::make('created_at')->label(__('forms::forms.submissions.date'))->dateTime(__('admin.formats.datetime')),
                         TextEntry::make('page_url')->label(__('forms::forms.submissions.page'))->placeholder('—'),
+                        TextEntry::make('notify_state')->label(__('forms::forms.submissions.notified'))->badge()
+                            ->state(fn (Submission $record) => $record->notifyState())
+                            ->formatStateUsing(fn (string $state) => __('forms::forms.states.'.$state))
+                            ->color(fn (string $state) => self::STATE_COLORS[$state]),
+                        TextEntry::make('notify_at')->label(__('forms::forms.submissions.next_try'))->dateTime(__('admin.formats.datetime'))
+                            ->visible(fn (Submission $record) => $record->notifyState() === 'waiting'),
                         TextEntry::make('notify_error')->label(__('forms::forms.submissions.notify_error'))->color('danger')
                             ->extraAttributes(['style' => 'white-space: pre-line; overflow-wrap: anywhere'])
-                            ->visible(fn (Submission $record) => filled($record->notify_error)),
+                            ->visible(fn (Submission $record) => filled($record->notify_error) && $record->notifyState() !== 'sending'),
                     ]),
             ]);
     }
@@ -99,8 +107,18 @@ class SubmissionResource extends Resource
                 TextColumn::make('form.name')->label(__('forms::forms.singular_title')),
                 TextColumn::make('data')->label(__('forms::forms.submissions.answers'))->state(fn (Submission $record) => $record->summary())->wrap()->weight($weight),
                 IconColumn::make('notify_error')->label(__('forms::forms.submissions.notified'))
-                    ->state(fn (Submission $record) => blank($record->notify_error))->boolean()
-                    ->tooltip(fn (Submission $record) => $record->notify_error),
+                    ->state(fn (Submission $record) => $record->notifyState())
+                    ->icon(fn (string $state) => match ($state) {
+                        'sent' => Heroicon::OutlinedCheckCircle,
+                        'failed' => Heroicon::OutlinedXCircle,
+                        'none' => Heroicon::OutlinedMinusCircle,
+                        default => Heroicon::OutlinedClock,
+                    })
+                    ->color(fn (string $state) => self::STATE_COLORS[$state])
+                    ->tooltip(fn (Submission $record, string $state) => implode("\n", array_filter([
+                        __('forms::forms.states.'.$state),
+                        $state === 'sending' ? null : $record->notify_error,
+                    ]))),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([

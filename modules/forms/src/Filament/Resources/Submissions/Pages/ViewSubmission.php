@@ -31,9 +31,10 @@ class ViewSubmission extends ViewRecord
                 ->label(__('forms::forms.submissions.resend'))
                 ->icon(Heroicon::OutlinedPaperAirplane)
                 ->color('gray')
-                ->visible(fn (Submission $record) => filled($record->notify_error))
+                ->visible(fn (Submission $record) => in_array($record->notifyState(), ['waiting', 'failed'], true))
                 ->action(function (Submission $record): void {
-                    $sent = app(Notifier::class)->notify($record);
+                    $sent = app(Notifier::class)->notify($record, force: true);
+                    $record->refresh();
 
                     Notification::make()
                         ->title(__($sent ? 'forms::forms.submissions.resent' : 'forms::forms.submissions.not_resent'))
