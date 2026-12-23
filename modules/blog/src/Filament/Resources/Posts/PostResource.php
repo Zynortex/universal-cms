@@ -3,6 +3,7 @@
 namespace Modules\Blog\Filament\Resources\Posts;
 
 use App\Cms\Filament\ChecksPermission;
+use App\Models\Media;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -95,7 +96,7 @@ class PostResource extends Resource
                             ->preload(),
                         FileUpload::make('cover')
                             ->label('Обложка')
-                            ->image()
+                            ->acceptedFileTypes(Media::IMAGE_TYPES)
                             ->disk('uploads')
                             ->directory('blog')
                             ->visibility('public'),

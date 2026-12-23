@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Menus;
 
+use App\Cms\Content\Links;
 use App\Cms\Filament\ChecksPermission;
 use App\Cms\Themes\ThemeManager;
 use App\Filament\Resources\Menus\Pages\CreateMenu;
@@ -9,6 +10,7 @@ use App\Filament\Resources\Menus\Pages\EditMenu;
 use App\Filament\Resources\Menus\Pages\ListMenus;
 use App\Models\Menu;
 use BackedEnum;
+use Closure;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -79,7 +81,9 @@ class MenuResource extends Resource
         return [
             Grid::make(3)->schema([
                 TextInput::make('label')->label('Текст')->required(),
-                TextInput::make('url')->label('Ссылка')->required()->placeholder('/about или https://...'),
+                TextInput::make('url')->label('Ссылка')->required()
+                    ->rule(fn () => fn (string $attribute, $value, Closure $fail) => Links::isSafe((string) $value) || $fail('Такая ссылка запрещена: используйте адрес страницы, https://, mailto: или tel:'))
+                    ->placeholder('/about или https://...'),
                 Toggle::make('new_tab')->label('В новой вкладке')->inline(false),
             ]),
         ];
