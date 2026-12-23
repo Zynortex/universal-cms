@@ -173,4 +173,9 @@ class RepeaterField extends FieldType
 
         return $ids;
     }
+
+    public function canList(): bool
+    {
+        return false;
+    }
 }

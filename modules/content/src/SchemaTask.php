@@ -249,7 +249,7 @@ class SchemaTask
     protected function target(ContentType $type, string $key, string $kind, array $settings): Field
     {
         $from = $type->activeFields()[$key];
-        $to = app(TypeSchema::class)->fields([['type' => $kind, 'settings' => $settings] + Arr::except($from->toArray(), ['settings', 'filter']) + ($from->filter ? ['filter' => true] : [])])[0];
+        $to = app(TypeSchema::class)->fields([['type' => $kind, 'settings' => $settings] + Arr::except($from->toArray(), ['settings', 'filter', 'list']) + array_filter(['filter' => $from->filter, 'list' => $from->list])])[0];
         $to = Field::fromArray($to);
 
         if ($kind === $from->type || ! in_array($from->type, $to->kind()->convertsFrom(), true)) {

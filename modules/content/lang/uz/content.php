@@ -69,6 +69,8 @@ return [
         'more' => 'Maydonlar va ma’lumotlar',
         'changed' => 'Tur o‘zgartirildi',
         'from_module' => 'Bu turni “:module” moduli qo‘shgan. Avval modulni o‘chirib qo‘ying.',
+        'home_count' => 'Bosh sahifadagi yangi yozuvlar',
+        'home_count_hint' => '0: bu tur bosh sahifada ko‘rsatilmaydi.',
     ],
     'fields' => [
         'title' => 'Maydonlar',
@@ -85,6 +87,8 @@ return [
         'field' => 'Maydon',
         'hidden' => 'Yashirilgan maydon',
         'has_data' => 'Bu maydonda ma’lumoti bor yozuvlar: :count.',
+        'list' => 'Ro‘yxatda ko‘rsatish',
+        'list_hint' => 'Yozuv kartochkasida, sarlavha ostida.',
     ],
     'entries' => [
         'title' => 'Sarlavha',
@@ -164,6 +168,7 @@ return [
         'own' => 'Faylda yo‘q maydonlar o‘z holicha qoladi: :fields.',
         'no_target' => '“:field” maydoni “:target” bilan bog‘langan, lekin u bu saytda hali yo‘q.',
     ],
+    'all' => 'Barchasi: :title',
     'icons' => [
         'home' => 'Uy',
         'building-office' => 'Ofis binosi',

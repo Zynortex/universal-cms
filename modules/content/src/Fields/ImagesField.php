@@ -136,4 +136,9 @@ class ImagesField extends FieldType
     {
         return $this->clean($stored, $to);
     }
+
+    public function canList(): bool
+    {
+        return false;
+    }
 }

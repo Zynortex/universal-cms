@@ -2,8 +2,11 @@
 @extends('theme::layouts.app')
 
 @section('title', $entry->meta_title ?: $entry->title)
-@section('meta_description', (string) $entry->meta_description)
+@section('meta_description', $entry->summary())
 @section('canonical', $entry->url())
+@section('meta_type', 'article')
+@section('meta_image', (string) $entry->cover()?->url())
+@section('meta_published', $entry->published_at->toAtomString())
 
 @section('content')
     <article class="content">

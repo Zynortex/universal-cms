@@ -9,9 +9,14 @@ The **Content types** module lets the owner of a site describe a new kind of con
 - **Name** and **name of one entry**: Apartments, Apartment.
 - **Address**: `/apartments` opens the list, `/apartments/<entry>` opens an entry. An address that is already used by a page, a module or a folder of the site is refused.
 - **Key**: used by theme templates and permissions, so it cannot be changed later.
+- **Newest entries on the home page**: how many entries of this type the home page of the theme shows, 0 to 12.
 - **Fields**: label, kind, hint for the editor, required or not. The order is changed by dragging. Every entry already has a title, an address, a status, a publication date and texts for search engines.
 
+A field marked **Show in lists** appears on the card of an entry in lists and on the home page.
+
 After saving, the type gets its own section in the menu, its own permission (`Entries: Apartments`) and its pages on the site.
+
+Everything else works by itself: published entries are found by the Search module and listed in `/sitemap.xml`, and with the SEO module they get a canonical address, a description and a picture for social networks. The description is the text for search engines or, if it is empty, the beginning of the first long text; the picture is the first picture of the entry.
 
 | Kind | Settings | What a template gets |
 |---|---|---|
@@ -75,6 +80,10 @@ The file goes through the same strict check as the form: a kind of field is one 
 
 A module can bring types with it: put such files into `modules/<name>/content-types/`. They are added when the module is enabled. A new version of the module adds new fields and options, and leaves everything the owner has renamed, hidden or added. While the module is enabled, its types cannot be deleted.
 
+## Example: apartments
+
+[examples/apartments.json](examples/apartments.json) describes an apartment with a photo, a price, a floor, a district and a description. Import it on the list of types, add a few entries, and the site has `/apartments`, a page for every apartment and a block with the three newest ones on the home page. To show the cheapest apartments of one district in your own template, see [Lists of entries](#lists-of-entries).
+
 ## Templates
 
 A template is looked up from the particular to the general:
@@ -82,6 +91,7 @@ A template is looked up from the particular to the general:
 ```
 themes/my-theme/views/entries/apartments/show.blade.php    an entry of this type
 themes/my-theme/views/entries/apartments/index.blade.php   the list of this type
+themes/my-theme/views/entries/apartments/home.blade.php    the block on the home page
 themes/my-theme/views/entries/show.blade.php               any type
 ```
 
@@ -93,7 +103,7 @@ If the theme has none of them, the built-in template prints all fields that have
 {{ $entry->field('about') }}
 ```
 
-Always print with `{{ }}`: a formatted text is already cleaned and comes out as HTML, everything else is escaped. A field that does not exist or was removed is `null`.
+Always print with `{{ }}`: a formatted text is already cleaned and comes out as HTML, everything else is escaped. `$entry->cover()` is the first picture of the entry, `$entry->summary()` a short description. A field that does not exist or was removed is `null`.
 
 ## Lists of entries
 

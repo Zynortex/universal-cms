@@ -32,7 +32,7 @@ class TypeSchema
 
     public const SLUG = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
-    protected const FIELD_KEYS = ['key', 'type', 'label', 'hint', 'required', 'settings', 'filter', 'removed'];
+    protected const FIELD_KEYS = ['key', 'type', 'label', 'hint', 'required', 'settings', 'filter', 'list', 'removed'];
 
     public function __construct(protected FieldTypes $kinds, protected Locales $locales) {}
 
@@ -40,11 +40,11 @@ class TypeSchema
      * Проверяет описание и приводит его к виду, в котором оно хранится.
      *
      * @param  array<string, mixed>  $data
-     * @return array{key: string, slug: string, title: string, singular: string, icon: string, has_archive: bool, per_page: int, fields: array<int, array<string, mixed>>}
+     * @return array{key: string, slug: string, title: string, singular: string, icon: string, has_archive: bool, per_page: int, home_count: int, fields: array<int, array<string, mixed>>}
      */
     public function check(array $data): array
     {
-        $this->onlyKeys($data, ['key', 'slug', 'title', 'singular', 'icon', 'has_archive', 'per_page', 'fields'], __('content::content.type'));
+        $this->onlyKeys($data, ['key', 'slug', 'title', 'singular', 'icon', 'has_archive', 'per_page', 'home_count', 'fields'], __('content::content.type'));
 
         $clean = $this->validate($data, [
             'key' => ['required', 'string', 'max:50', 'regex:'.self::KEY],
@@ -54,6 +54,7 @@ class TypeSchema
             'icon' => ['nullable', 'string', 'in:'.implode(',', self::ICONS)],
             'has_archive' => ['nullable', 'boolean'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
+            'home_count' => ['nullable', 'integer', 'between:0,12'],
             'fields' => ['present', 'array', 'list', 'max:'.self::MAX_FIELDS],
             'fields.*' => ['array'],
         ], __('content::content.type'));
@@ -66,6 +67,7 @@ class TypeSchema
             'icon' => $clean['icon'] ?? self::DEFAULT_ICON,
             'has_archive' => (bool) ($clean['has_archive'] ?? true),
             'per_page' => (int) ($clean['per_page'] ?? 12),
+            'home_count' => (int) ($clean['home_count'] ?? 0),
             'fields' => $this->fields($data['fields']),
         ];
     }
@@ -118,6 +120,7 @@ class TypeSchema
             'hint' => ['nullable', 'string', 'max:500'],
             'required' => ['nullable', 'boolean'],
             'filter' => ['nullable', 'boolean'],
+            'list' => ['nullable', 'boolean'],
             'removed' => ['nullable', 'boolean'],
             'settings' => ['nullable', 'array'],
         ], $name);
@@ -137,6 +140,10 @@ class TypeSchema
 
         if ($nested || $kind->indexColumn() === null) {
             unset($clean['filter']);
+        }
+
+        if ($nested || ! $kind->canList()) {
+            unset($clean['list']);
         }
 
         $rules = $kind->settingsRules();
