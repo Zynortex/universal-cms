@@ -27,6 +27,16 @@ trait ChecksSchema
     }
 
     /**
+     * Настройки вида поля из формы: лишнее, что осталось от прежнего вида, отбрасываем.
+     *
+     * @return array<string, mixed>
+     */
+    protected function settingsFromForm(?string $kind, mixed $settings): array
+    {
+        return $this->fieldsFromForm([['type' => $kind, 'settings' => $settings]])[0]['settings'];
+    }
+
+    /**
      * От прежнего вида поля в форме могли остаться чужие настройки: берём только свои.
      *
      * @param  array<int|string, array<string, mixed>>  $fields

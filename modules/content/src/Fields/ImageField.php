@@ -34,4 +34,15 @@ class ImageField extends ImagesField
     {
         return parent::value($stored, $field)->first();
     }
+
+    public function convertsFrom(): array
+    {
+        return ['images'];
+    }
+
+    /** Из галереи с несколькими картинками одну не выбираем. */
+    public function convertFrom(mixed $stored, Field $from, Field $to): mixed
+    {
+        return count(self::ids($stored)) === 1 ? $this->clean($stored, $to) : null;
+    }
 }

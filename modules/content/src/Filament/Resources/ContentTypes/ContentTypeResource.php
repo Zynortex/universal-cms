@@ -17,6 +17,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -64,6 +65,7 @@ class ContentTypeResource extends Resource
         return $schema
             ->columns(1)
             ->components([
+                View::make('content::admin.task')->visible(fn (?ContentType $record) => (bool) $record?->task),
                 Section::make()->columns(2)->schema([
                     TextInput::make('title')
                         ->label(__('content::content.types.name'))
@@ -143,6 +145,7 @@ class ContentTypeResource extends Resource
         $isSaved = fn (?ContentType $record, ?string $key, Get $get): bool => static::isSaved($record, $key, $nested ? $get('../../../key') : null);
 
         return Repeater::make($name)
+            ->label(__('content::content.fields.title'))
             ->hiddenLabel()
             ->schema([
                 Group::make([
@@ -175,16 +178,24 @@ class ContentTypeResource extends Resource
                         ->inline(false)
                         ->visible(fn (Get $get) => ! $nested && static::canFilter($get('type'))),
                 ])->columns(4),
-                // Пустые настройки ушли бы в браузер как null, и введённое в них терялось бы. Скрытое поле делает их объектом.
-                Group::make(fn (Get $get): array => [Hidden::make('_')->default('1'), ...static::settingsFor($get('type'))])
-                    ->statePath('settings')
-                    ->columns(2),
+                static::settingsGroup(fn (Get $get) => $get('type')),
             ])
             ->collapsible()
             ->itemLabel(fn (array $state) => $state['label'] ?? null)
             ->addActionLabel(__('content::content.fields.add'))
             ->defaultItems(0)
             ->maxItems($nested ? RepeaterField::MAX_FIELDS : TypeSchema::MAX_FIELDS);
+    }
+
+    /**
+     * Настройки выбранного вида поля.
+     * Пустые настройки ушли бы в браузер как null, и введённое в них терялось бы. Скрытое поле делает их объектом.
+     */
+    public static function settingsGroup(Closure $kind): Group
+    {
+        return Group::make(fn (Get $get): array => [Hidden::make('_')->default('1'), ...static::settingsFor($kind($get))])
+            ->statePath('settings')
+            ->columns(2);
     }
 
     /** @return array<int, Component> */

@@ -3,18 +3,26 @@
 namespace Tests\Feature;
 
 use App\Cms\Hooks;
+use App\Cms\Settings;
 use App\Models\Media;
+use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Modules\Blog\Models\Post;
 use Modules\Content\Field;
+use Modules\Content\Fields\TextField;
 use Modules\Content\Filament\Resources\ContentTypes\Pages\CreateContentType;
 use Modules\Content\Filament\Resources\ContentTypes\Pages\EditContentType;
+use Modules\Content\Filament\Resources\ContentTypes\Pages\ListContentTypes;
 use Modules\Content\Filament\Resources\Entries\EntryResource;
 use Modules\Content\Filament\Resources\Entries\Pages\CreateEntry;
 use Modules\Content\Filament\Resources\Entries\Pages\EditEntry;
@@ -22,8 +30,11 @@ use Modules\Content\Filament\Resources\Entries\Pages\ListEntries;
 use Modules\Content\InvalidSchema;
 use Modules\Content\Models\ContentType;
 use Modules\Content\Models\Entry;
+use Modules\Content\ModuleTypes;
+use Modules\Content\SchemaTask;
 use Modules\Content\Types;
 use Modules\Content\TypeSchema;
+use Modules\Content\TypeTransfer;
 use Modules\Pages\Models\Page;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -613,5 +624,326 @@ class ContentModuleTest extends TestCase
         $this->assertCount(0, cms_entries('flat')->where('price', '<', 5)->whereIn('a', [1])->orderBy('price')->limit(3)->get());
         $this->assertNull(cms_entries('flat')->first());
         $this->assertSame(0, cms_entries('flat')->paginate()->total());
+    }
+
+    /** Описание типа в том виде, в котором его отдаёт экспорт. */
+    protected function typeJson(array $changes = [], array $fields = [['key' => 'price', 'type' => 'number', 'label' => 'Цена']]): string
+    {
+        return json_encode($changes + [
+            'format' => 'universal-cms/content-type', 'version' => 1, 'key' => 'house', 'slug' => 'houses', 'title' => 'Дома', 'singular' => 'Дом', 'fields' => $fields,
+        ]);
+    }
+
+    public function test_text_becomes_a_number_and_unreadable_values_are_kept(): void
+    {
+        $type = $this->type([['key' => 'price', 'type' => 'text', 'label' => 'Цена'], ['key' => 'note', 'type' => 'text', 'label' => 'Заметка']]);
+
+        foreach (['52 000', '61000,5', 'договорная', '1,000', null] as $n => $price) {
+            $this->entry(['price' => $price, 'note' => 'n'.$n], ['slug' => 's'.$n]);
+        }
+
+        $task = app(SchemaTask::class);
+        $preview = $task->preview($type, 'price', 'number', ['decimals' => 1]);
+        $this->assertSame([5, 5, 4, 2, ['договорная', '1,000']], [$preview['checked'], $preview['total'], $preview['filled'], $preview['lost'], $preview['samples']]);
+
+        $updated = Entry::query()->where('slug', 's0')->value('updated_at');
+        $this->travel(1)->hours();
+        $task->convert($type, 'price', 'number', ['decimals' => 1]);
+
+        $values = fn (string $key) => Entry::query()->orderBy('id')->get()->map(fn (Entry $entry) => $entry->data[$key] ?? null)->all();
+        $this->assertEquals([52000, 61000.5, null, null, null], $values('price'));
+        $this->assertSame([null, null, 'договорная', '1,000', null], $values('price_old'));
+        $this->assertSame(['n0', 'n1', 'n2', 'n3', 'n4'], $values('note'));
+        $this->assertNull($type->task);
+        $this->assertSame(['price_old' => 'Цена (прежние значения)'], $task->hidden($type));
+        $this->assertEquals($updated, Entry::query()->where('slug', 's0')->value('updated_at'));
+
+        // Все значения перевелись: скрытое поле не остаётся.
+        $task->convert($type, 'price', 'text');
+        $this->assertSame('61000.5', $values('price')[1]);
+        $this->assertArrayNotHasKey('price_old2', $type->allFields());
+        $this->assertCount(3, $type->allFields());
+    }
+
+    public function test_entries_are_read_in_the_new_kind_while_the_change_is_unfinished(): void
+    {
+        $type = $this->type([['key' => 'price', 'type' => 'text', 'label' => 'Цена', 'filter' => true]]);
+        // Больше одной порции.
+        $rows = array_map(fn (int $n) => [
+            'type' => 'flat', 'title' => 'T', 'slug' => 'b'.$n, 'status' => 'published', 'published_at' => now()->subDay(), 'schema_version' => 1,
+            'data' => json_encode(['price' => $n === 240 ? 'много' : (string) $n]), 'created_at' => now(), 'updated_at' => now(),
+        ], range(1, 250));
+        DB::table('content_entries')->insert($rows);
+
+        $task = app(SchemaTask::class);
+        $this->partialMock(SchemaTask::class, fn ($mock) => $mock->shouldReceive('run')->andReturn(false));
+        app(SchemaTask::class)->convert($type, 'price', 'number');
+        $type->refresh();
+        app(Types::class)->flush();
+        $this->assertSame(0, $type->task['done']);
+
+        // До записей очередь не дошла, но сайт и форма уже видят число.
+        $this->assertSame(200, Entry::query()->where('slug', 'b200')->sole()->field('price'));
+        $entry = Entry::query()->where('slug', 'b240')->sole();
+        $this->assertNull($entry->field('price'));
+        $entry->update(['title' => 'Изменена посередине']);
+        $this->assertSame('много', Entry::query()->where('slug', 'b240')->sole()->data['price_old']);
+
+        // Пока записи не готовы, менять поля нельзя, а название можно.
+        $type->update(['title' => 'Дома и квартиры']);
+
+        try {
+            $type->update(['fields' => []]);
+            $this->fail('Поля изменились посреди работы');
+        } catch (InvalidSchema $e) {
+            $this->assertStringContainsString('ещё обновляются', $e->getMessage());
+        }
+
+        // Обрыв: следующий запрос продолжает с того же места.
+        $this->app->instance(SchemaTask::class, $task);
+        $this->assertFalse($task->run($type->refresh(), 0));
+        $this->assertSame(100, $type->task['done']);
+        $task->runPending();
+        $this->assertNull($type->refresh()->task);
+        $this->assertSame(249, cms_entries('flat')->where('price', '>', 0)->count());
+        $this->assertEquals(200, json_decode(DB::table('content_entries')->where('slug', 'b200')->value('data'), true)['price']);
+        $this->assertSame(1, app(SchemaTask::class)->count($type, 'price_old')['filled']);
+    }
+
+    public function test_other_safe_changes_of_kind(): void
+    {
+        $field = fn (string $type, array $settings = []) => Field::fromArray(['key' => 'a', 'label' => 'A', 'type' => $type, 'settings' => $settings]);
+        $convert = fn (mixed $value, Field $from, Field $to) => $to->kind()->convertFrom($value, $from, $to);
+        $cities = ['options' => [['value' => 'samarkand', 'label' => 'Самарканд']]];
+
+        $this->assertSame('<p>a &lt;b&gt;<br />'."\n".'c</p><p>d</p>', $convert("a <b>\nc\n\nd", $field('textarea'), $field('html')));
+        $this->assertSame('samarkand', $convert(' самарканд ', $field('text'), $field('select', $cities)));
+        $this->assertNull($convert('Бухара', $field('text'), $field('select', $cities)));
+        $this->assertSame('Самарканд', $convert('samarkand', $field('select', $cities), $field('text')));
+        $this->assertSame('2026-12-31', $convert('31.12.2026', $field('text'), $field('date')));
+        $this->assertNull($convert('31.02.2026', $field('text'), $field('date')));
+        $this->assertNull($convert('31.12.2026 15:30', $field('text'), $field('date')));
+        $this->assertSame([5], $convert(5, $field('image'), $field('images')));
+        $this->assertSame(5, $convert([5], $field('images'), $field('image')));
+        $this->assertNull($convert([5, 6], $field('images'), $field('image')));
+        $this->assertNull($convert(str_repeat('я', 300), $field('textarea'), $field('text')));
+
+        $type = $this->type([['key' => 'body', 'type' => 'html', 'label' => 'Описание']]);
+        $this->expectExceptionMessage('нельзя превратить');
+        app(SchemaTask::class)->convert($type, 'body', 'number');
+    }
+
+    public function test_key_of_a_hidden_field_is_not_reused_by_another_kind(): void
+    {
+        $type = $this->type([['key' => 'price', 'type' => 'number', 'label' => 'Цена'], ['key' => 'rooms', 'type' => 'repeater', 'label' => 'Комнаты', 'settings' => ['fields' => [
+            ['key' => 'name', 'type' => 'text', 'label' => 'Имя'], ['key' => 'area', 'type' => 'number', 'label' => 'Метраж'],
+        ]]]]);
+        $entry = $this->entry(['price' => 5, 'rooms' => [['name' => 'Зал', 'area' => 20]]]);
+        $rooms = $type->fields[1];
+        $task = app(SchemaTask::class);
+
+        $rooms['settings']['fields'] = [$rooms['settings']['fields'][0]];
+        $type->update(['fields' => [$rooms]]);
+        $this->assertSame(['rooms.area' => 'Комнаты → Метраж', 'price' => 'Цена'], $task->hidden($type));
+
+        try {
+            $type->update(['fields' => [['key' => 'price', 'type' => 'text', 'label' => 'Новая цена']]]);
+            $this->fail('Ключ скрытого поля занят, а тип сохранился');
+        } catch (InvalidSchema $e) {
+            $this->assertStringContainsString('занят полем «Цена»', $e->getMessage());
+        }
+
+        // Вернуть можно вместе с данными, удалить насовсем только отдельной кнопкой.
+        $task->restore($type->refresh(), 'price');
+        $this->assertSame(5, Entry::query()->sole()->field('price'));
+        $this->assertSame(1, $task->count($type, 'rooms.area')['filled']);
+        $task->clear($type, 'rooms.area');
+        $this->assertSame(['name' => 'Зал'], Arr::except(Entry::query()->sole()->data['rooms'][0], '_id'));
+        $this->assertSame([], $task->hidden($type));
+        $this->assertCount(1, $type->allFields()['rooms']->setting('fields'));
+    }
+
+    public function test_text_of_a_hidden_field_leaves_the_search(): void
+    {
+        $type = $this->type([['key' => 'note', 'type' => 'text', 'label' => 'Заметка']]);
+        $this->entry(['note' => 'только для своих']);
+        $this->assertSame('только для своих', Entry::query()->sole()->search_text);
+
+        $type->update(['fields' => []]);
+        $this->assertNull(Entry::query()->sole()->search_text);
+        $this->assertSame('только для своих', Entry::query()->sole()->data['note']);
+    }
+
+    public function test_type_is_moved_to_another_site(): void
+    {
+        $type = $this->type([
+            ['key' => 'price', 'type' => 'number', 'label' => 'Цена', 'required' => true, 'filter' => true, 'settings' => ['unit' => '$']],
+            ['key' => 'old', 'type' => 'text', 'label' => 'Старое', 'removed' => true],
+            ['key' => 'rooms', 'type' => 'repeater', 'label' => 'Комнаты', 'settings' => ['fields' => [['key' => 'kind', 'type' => 'select', 'label' => 'Вид', 'settings' => ['options' => [['value' => 'hall', 'label' => 'Зал']]]]]]],
+        ]);
+        $transfer = app(TypeTransfer::class);
+        $json = $transfer->export($type);
+        $fields = $type->activeFields();
+        $this->assertStringNotContainsString('Старое', $json);
+        $this->assertStringContainsString('"title": "Квартиры"', $json);
+
+        $type->delete();
+        $plan = $transfer->plan($transfer->read($json));
+        $this->assertNull($plan['type']);
+        $this->assertSame('Новый тип «Квартиры» с адресом /flats.', $plan['lines'][0]);
+        $this->assertDatabaseCount('content_types', 0);
+
+        $copy = $transfer->apply($transfer->read($json));
+        $this->assertEquals($fields, $copy->allFields());
+    }
+
+    public function test_import_over_an_existing_type_shows_the_difference_and_loses_nothing(): void
+    {
+        $this->type([
+            ['key' => 'price', 'type' => 'number', 'label' => 'Цена'],
+            ['key' => 'city', 'type' => 'select', 'label' => 'Город', 'settings' => ['options' => [['value' => 'bukhara', 'label' => 'Бухара']]]],
+            ['key' => 'own', 'type' => 'text', 'label' => 'Своё'],
+        ]);
+        $this->entry(['price' => 5, 'city' => 'bukhara', 'own' => 'x']);
+        $transfer = app(TypeTransfer::class);
+        $data = $transfer->read($this->typeJson(['key' => 'flat', 'slug' => 'other', 'title' => 'Жильё', 'singular' => 'Квартира'], [
+            ['key' => 'price', 'type' => 'number', 'label' => 'Стоимость'],
+            ['key' => 'city', 'type' => 'select', 'label' => 'Город', 'settings' => ['options' => [['value' => 'samarkand', 'label' => 'Самарканд']]]],
+            ['key' => 'house', 'type' => 'relation', 'label' => 'Дом', 'settings' => ['target' => 'entry:house']],
+        ]));
+
+        $this->assertSame([
+            'Тип «Квартиры» уже есть. Его адрес останется /flats.', 'Изменится: Название.', 'Поле изменится: Стоимость.', 'Поле изменится: Город.',
+            'Новое поле: Дом (Связь с другой записью).', 'Поле «Дом» связано с «entry:house», а этого на сайте пока нет.', 'Поля, которых нет в файле, останутся как есть: Своё.',
+        ], $transfer->plan($data)['lines']);
+
+        $type = $transfer->apply($data);
+        $this->assertSame(['flats', 'Жильё'], [$type->slug, $type->title]);
+        $this->assertSame(['price', 'city', 'own', 'house'], array_keys($type->activeFields()));
+        $entry = Entry::query()->sole();
+        $this->assertSame([5, 'Бухара', 'x'], [$entry->field('price'), $entry->field('city'), $entry->field('own')]);
+
+        $this->expectExceptionMessage('другого вида');
+        $transfer->plan($transfer->read($this->typeJson(['key' => 'flat'], [['key' => 'own', 'type' => 'number', 'label' => 'Своё']])));
+    }
+
+    public function test_dangerous_and_broken_files_are_refused(): void
+    {
+        $field = ['key' => 'a', 'label' => 'A'];
+        $deep = array_reduce(range(1, 20), fn ($inner) => ['x' => $inner], 1);
+        $files = [
+            'имя класса вместо вида' => $this->typeJson([], [$field + ['type' => User::class]]),
+            'имя класса вида из модуля' => $this->typeJson([], [$field + ['type' => TextField::class]]),
+            'имя класса с косыми чертами' => $this->typeJson([], [$field + ['type' => 'Modules/Content/Fields/TextField']]),
+            'вид не строка' => $this->typeJson([], [$field + ['type' => ['text']]]),
+            'класс в настройках' => $this->typeJson([], [$field + ['type' => 'text', 'settings' => ['class' => User::class]]]),
+            'класс в поле' => $this->typeJson([], [$field + ['type' => 'text', 'component' => User::class]]),
+            'класс в поле повторителя' => $this->typeJson([], [$field + ['type' => 'repeater', 'settings' => ['fields' => [$field + ['type' => User::class]]]]]),
+            'повторитель в повторителе' => $this->typeJson([], [$field + ['type' => 'repeater', 'settings' => ['fields' => [$field + ['type' => 'repeater', 'settings' => ['fields' => [$field + ['type' => 'text']]]]]]]]),
+            'класс вместо цели связи' => $this->typeJson([], [$field + ['type' => 'relation', 'settings' => ['target' => User::class]]]),
+            'лишний ключ типа' => $this->typeJson(['module' => 'blog']),
+            'чужой значок' => $this->typeJson(['icon' => '../../x']),
+            'адрес с путём' => $this->typeJson(['slug' => '../admin']),
+            'занятый адрес' => $this->typeJson(['slug' => 'admin']),
+            'поля не списком' => $this->typeJson(['fields' => ['a' => $field + ['type' => 'text']]]),
+            'слишком много полей' => $this->typeJson(['fields' => array_map(fn (int $n) => ['key' => 'f'.$n, 'type' => 'text', 'label' => 'F'], range(1, 101))]),
+            'слишком глубоко' => $this->typeJson(['fields' => [$field + ['type' => 'text', 'settings' => $deep]]]),
+            'слишком большой' => $this->typeJson(['title' => str_repeat('a', 300 * 1024)]),
+            'другой формат' => $this->typeJson(['format' => 'x']),
+            'новая версия' => $this->typeJson(['version' => 2]),
+            'не JSON' => '<?php echo 1;',
+            'не объект' => '"text"',
+        ];
+        $transfer = app(TypeTransfer::class);
+
+        foreach ($files as $name => $json) {
+            try {
+                $transfer->apply($transfer->read($json));
+                $this->fail('Файл принят: '.$name);
+            } catch (InvalidSchema $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+
+        $this->assertDatabaseCount('content_types', 0);
+        $this->assertSame('house', $transfer->apply($transfer->read($this->typeJson()))->key);
+    }
+
+    public function test_module_brings_its_types(): void
+    {
+        $path = base_path('modules/blog/content-types');
+        File::ensureDirectoryExists($path);
+        $sync = function (string $version): void {
+            app(Settings::class)->set(['content.module_types' => $version]);
+            app(ModuleTypes::class)->sync();
+        };
+
+        try {
+            File::put($path.'/house.json', $this->typeJson());
+            File::put($path.'/broken.json', '{');
+            Exceptions::fake();
+            $sync('1');
+            Exceptions::assertReported(InvalidSchema::class);
+            $type = ContentType::query()->sole();
+            $this->assertSame(['house', 'blog'], [$type->key, $type->module]);
+
+            // Владелец переименовал поле, скрыл его и добавил своё. Новая версия модуля добавляет только новое.
+            $type->update(['fields' => [['key' => 'mine', 'type' => 'text', 'label' => 'Моё']]]);
+            File::put($path.'/house.json', $this->typeJson([], [['key' => 'price', 'type' => 'number', 'label' => 'Новая цена'], ['key' => 'floor', 'type' => 'number', 'label' => 'Этаж']]));
+            $sync('2');
+            $type->refresh();
+            $this->assertSame(['mine', 'floor'], array_keys($type->activeFields()));
+            $this->assertSame('Цена', $type->allFields()['price']->label);
+
+            $this->assertStringContainsString('Сначала выключите модуль', (string) $type->deletionProblem());
+
+            // Свой тип с тем же ключом модуль не трогает.
+            DB::table('content_types')->update(['module' => null, 'title' => 'Мой тип']);
+            $sync('3');
+            $this->assertSame('Мой тип', ContentType::query()->sole()->title);
+        } finally {
+            File::deleteDirectory($path);
+        }
+    }
+
+    public function test_type_is_changed_and_imported_in_admin(): void
+    {
+        $this->actingAs($this->admin());
+        $type = $this->type([['key' => 'city', 'type' => 'text', 'label' => 'Город'], ['key' => 'old', 'type' => 'number', 'label' => 'Старое', 'removed' => true]]);
+        $this->entry(['city' => 'Самарканд'], ['slug' => 'a']);
+        $this->entry(['city' => 'Бухара'], ['slug' => 'b']);
+
+        $page = Livewire::test(EditContentType::class, ['record' => $type->id])
+            ->mountAction('convert')
+            ->set('mountedActions.0.data.field', 'city')
+            ->set('mountedActions.0.data.kind', 'select')
+            ->assertMountedActionModalSee('Заполненных значений: 2, превратятся: 2.');
+        $this->assertSame(['Самарканд', 'Бухара'], array_column($page->get('mountedActions.0.data.settings.options'), 'label'));
+        $page->callMountedAction()->assertHasNoFormErrors()->assertRedirect();
+        $this->assertSame('select', $type->refresh()->allFields()['city']->type);
+        $this->assertSame('Самарканд', Entry::query()->where('slug', 'a')->sole()->field('city'));
+
+        Livewire::test(EditContentType::class, ['record' => $type->id])->callAction('clear', ['field' => 'old'])->assertHasNoFormErrors();
+        $this->assertArrayNotHasKey('old', $type->refresh()->allFields());
+
+        $response = Livewire::test(EditContentType::class, ['record' => $type->id])->callAction('export');
+        $response->assertFileDownloaded('flat.json', app(TypeTransfer::class)->export($type));
+
+        Livewire::test(ListContentTypes::class)
+            ->mountAction('import')
+            ->set('mountedActions.0.data.file', [UploadedFile::fake()->createWithContent('house.json', $this->typeJson())])
+            ->assertMountedActionModalSee('Новый тип «Дома» с адресом /houses.')
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertRedirect();
+        $this->assertSame('houses', ContentType::query()->where('key', 'house')->sole()->slug);
+
+        Livewire::test(ListContentTypes::class)
+            ->mountAction('import')
+            ->set('mountedActions.0.data.file', [UploadedFile::fake()->createWithContent('bad.json', $this->typeJson([], [['key' => 'a', 'label' => 'A', 'type' => User::class]]))])
+            ->assertMountedActionModalSee('неизвестный вид поля')
+            ->callMountedAction()
+            ->assertNotified('Тип не импортирован');
+        $this->assertSame(2, ContentType::query()->count());
     }
 }

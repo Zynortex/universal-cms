@@ -88,4 +88,25 @@ class NumberField extends FieldType
     {
         return 'v_number';
     }
+
+    public function convertsFrom(): array
+    {
+        return ['text', 'select'];
+    }
+
+    /** "52 000", "52000,5" и "52000.5" понятны. "1,000" может быть и тысячей, и единицей: такое не переводим. */
+    public function convertFrom(mixed $stored, Field $from, Field $to): mixed
+    {
+        $text = (string) preg_replace('/[\s\x{00A0}\x{202F}]+/u', '', $from->kind()->toText($stored, $from));
+
+        if (! preg_match('/^-?\d+(?:[.,]\d+)?$/', $text) || preg_match('/^-?\d{1,3}[.,]\d{3}$/', $text)) {
+            return null;
+        }
+
+        $number = (float) str_replace(',', '.', $text);
+        $clean = $this->clean($number, $to);
+
+        // Округление тоже потеря.
+        return abs($clean - $number) < 0.0000001 ? $clean : null;
+    }
 }

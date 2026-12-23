@@ -73,4 +73,30 @@ class DateField extends FieldType
     {
         return 'v_date';
     }
+
+    public function convertsFrom(): array
+    {
+        return ['text'];
+    }
+
+    public function convertFrom(mixed $stored, Field $from, Field $to): mixed
+    {
+        $text = trim($from->kind()->toText($stored, $from));
+
+        foreach (['Y-m-d', 'd.m.Y', 'd/m/Y', 'Y-m-d H:i', 'd.m.Y H:i', 'd/m/Y H:i'] as $format) {
+            $date = rescue(fn () => Carbon::createFromFormat('!'.$format, $text), report: false);
+
+            // 31.02 превратилось бы в 3 марта, поэтому сверяем с исходным текстом.
+            if ($date && $date->format($format) === $text && ($to->setting('time') || $date->format('H:i') === '00:00')) {
+                return $this->clean($date->format('Y-m-d H:i:s'), $to);
+            }
+        }
+
+        return null;
+    }
+
+    public function toText(mixed $stored, Field $field): string
+    {
+        return (string) $this->parse($stored)?->format($field->setting('time') ? 'd.m.Y H:i' : 'd.m.Y');
+    }
 }

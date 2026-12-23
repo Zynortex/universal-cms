@@ -9,6 +9,7 @@
         .entry-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px; }
         .entry-field-image .entry-images { display: block; }
         .entry-images img { display: block; width: 100%; height: auto; border-radius: 6px; }
+        .entry-field-image .entry-images img { width: auto; max-width: 100%; }
         .entry-rows { margin: 0; padding: 0; list-style: none; }
         .entry-rows li + li { margin-top: 12px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, currentColor 24%, transparent); }
         .entry-rows dl { margin: 0; }
