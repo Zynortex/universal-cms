@@ -5,12 +5,20 @@ services:
   web:
     build: .
     init: true
-    # Telegram is unreachable: nothing answers at this address.
-    extra_hosts:
-      - api.telegram.org:10.255.255.1
     networks:
       default:
-        aliases: [root.test, public.test, folder.test]
+        aliases: [root.test, public.test, folder.test, proxied.test]
+
+  # Telegram and a mail server that accept a connection and then say nothing: worse than a refusal, because a client waits.
+  silent:
+    build: browser
+    init: true
+    command: python /tests/silent.py
+    volumes:
+      - ./browser:/tests:ro
+    networks:
+      default:
+        aliases: [api.telegram.org, smtp.silent.test]
 
   mysql:
     image: mysql:8

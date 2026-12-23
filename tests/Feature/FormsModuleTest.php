@@ -26,6 +26,7 @@ use Modules\Forms\Http\Controllers\ExportController;
 use Modules\Forms\Http\Controllers\SubmitController;
 use Modules\Forms\Models\Form;
 use Modules\Forms\Models\Submission;
+use Modules\Forms\Notifier;
 use Modules\Pages\Models\Page;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
@@ -265,11 +266,12 @@ class FormsModuleTest extends TestCase
 
         $submission = Submission::query()->sole();
         $this->assertStringContainsString('Telegram: cURL error 28', $submission->notify_error);
+        $this->assertSame('waiting', $submission->notifyState());
         $this->assertStringNotContainsString(self::TOKEN, $submission->notify_error, 'Токен бота не должен попасть в базу');
         $log->shouldHaveReceived('warning')->withArgs(fn (string $message) => ! str_contains($message, self::TOKEN));
 
         // Ошибку видит только администратор.
-        $this->actingAs($this->admin())->get('/admin/form-submissions/'.$submission->id)->assertOk()->assertSee('cURL error 28')->assertSee('Анна');
+        $this->actingAs($this->admin())->get('/admin/form-submissions/'.$submission->id)->assertOk()->assertSee('cURL error 28')->assertSee('Ожидают отправки')->assertSee('Анна');
 
         // Telegram снова доступен: уведомление можно отправить повторно.
         Http::swap(new Factory);
@@ -288,6 +290,134 @@ class FormsModuleTest extends TestCase
         $error = Submission::query()->sole()->notify_error;
         $this->assertStringContainsString('Telegram: Bad Request: chat not found', $error);
         $this->assertStringContainsString('Почта не настроена', $error);
+    }
+
+    public function test_only_the_failed_channel_is_repeated(): void
+    {
+        $telegram = $this->flakyTelegram();
+        $this->send($this->form(['notify_emails' => 'one@example.com', 'telegram_token' => self::TOKEN, 'telegram_chat_id' => '42']))->assertSessionHas('form_sent');
+
+        $submission = Submission::query()->sole();
+        $this->assertSame(['telegram'], $submission->notify_pending);
+        $this->assertSame('waiting', $submission->notifyState());
+        $this->assertSame(5, (int) round(now()->diffInMinutes($submission->notify_at)));
+
+        // Время ещё не подошло.
+        $this->artisan('schedule:run')->assertSuccessful();
+        $this->assertSame(1, $telegram->calls);
+
+        $telegram->works = true;
+        $this->travel(6)->minutes();
+        $this->artisan('schedule:run')->assertSuccessful();
+
+        $this->assertSame(2, $telegram->calls);
+        $this->assertCount(1, Mail::mailer('array')->getSymfonyTransport()->messages(), 'Письмо не должно прийти второй раз');
+        $this->assertSame('sent', $submission->refresh()->notifyState());
+        $this->assertNull($submission->notify_error);
+
+        $this->travel(1)->days();
+        $this->artisan('schedule:run');
+        $this->assertSame(2, $telegram->calls);
+    }
+
+    public function test_visits_repeat_notifications_when_there_is_no_cron(): void
+    {
+        $telegram = $this->flakyTelegram();
+        $this->send($this->form(['telegram_token' => self::TOKEN, 'telegram_chat_id' => '42']));
+
+        $this->travel(6)->minutes();
+        $telegram->works = true;
+        $this->get('/')->assertOk()->assertHeader('Connection', 'close');
+
+        $this->assertSame(2, $telegram->calls);
+        $this->assertSame('sent', Submission::query()->sole()->notifyState());
+        $this->get('/')->assertOk()->assertHeaderMissing('Connection');
+    }
+
+    public function test_attempts_stop_after_a_while_and_the_button_stays(): void
+    {
+        $telegram = $this->flakyTelegram();
+        $this->send($this->form(['telegram_token' => self::TOKEN, 'telegram_chat_id' => '42']));
+
+        foreach (range(1, 10) as $day) {
+            $this->travel(1)->days();
+            app(Notifier::class)->notifyDue(10, 10);
+        }
+
+        $submission = Submission::query()->sole();
+        $this->assertSame(1 + count(Notifier::RETRY_MINUTES), $telegram->calls);
+        $this->assertSame('failed', $submission->notifyState());
+
+        $telegram->works = true;
+        $this->actingAs($this->admin());
+        Livewire::test(ViewSubmission::class, ['record' => $submission->id])->assertSee('Не отправлены')->callAction('resend')->assertNotified('Уведомления отправлены');
+        $this->assertSame('sent', $submission->refresh()->notifyState());
+    }
+
+    public function test_one_submission_is_not_sent_twice_at_once(): void
+    {
+        $telegram = $this->flakyTelegram();
+        $form = $this->form(['telegram_token' => self::TOKEN, 'telegram_chat_id' => '42']);
+        $submission = $form->submissions()->create(['data' => []] + app(Notifier::class)->plan($form))->refresh();
+        $copy = Submission::query()->sole();
+
+        // Пока Telegram молчит, за ту же заявку берутся cron и администратор.
+        $telegram->during = function () use ($copy, $submission): void {
+            $this->assertSame('sending', $submission->fresh()->notifyState());
+            $this->assertFalse(app(Notifier::class)->notify($copy));
+            $this->assertFalse(app(Notifier::class)->notify($submission->fresh(), force: true));
+            app(Notifier::class)->notifyDue(10, 10);
+        };
+        app(Notifier::class)->notify($submission);
+        $this->assertSame(1, $telegram->calls);
+
+        // Процесс убили посреди отправки: заявка освобождается сама и причина видна.
+        $telegram->during = fn () => null;
+        $submission->refresh()->forceFill(['notify_at' => now()->addMinute(), 'notify_locked_until' => now()->addMinutes(3), 'notify_error' => __('forms::forms.errors.interrupted')])->save();
+        $this->travel(2)->minutes();
+        app(Notifier::class)->notifyDue(10, 10);
+        $this->assertSame(1, $telegram->calls);
+        $this->travel(2)->minutes();
+        $telegram->works = true;
+        app(Notifier::class)->notifyDue(10, 10);
+        $this->assertSame('sent', $submission->refresh()->notifyState());
+    }
+
+    public function test_channel_switched_off_while_waiting_is_not_an_error(): void
+    {
+        $this->flakyTelegram();
+        $form = $this->form(['telegram_token' => self::TOKEN, 'telegram_chat_id' => '42']);
+        $this->send($form);
+        $form->update(['telegram_chat_id' => null]);
+
+        $this->travel(6)->minutes();
+        app(Notifier::class)->notifyDue(10, 10);
+        $this->assertSame('sent', Submission::query()->sole()->notifyState());
+
+        $this->send($form);
+        $this->assertSame('none', Submission::query()->latest('id')->first()->notifyState());
+    }
+
+    /** Telegram, который не отвечает, пока works не станет true. */
+    protected function flakyTelegram(): object
+    {
+        $telegram = new class
+        {
+            public int $calls = 0;
+
+            public bool $works = false;
+
+            public ?\Closure $during = null;
+        };
+
+        Http::fake(function (Request $request) use ($telegram) {
+            $telegram->calls++;
+            $telegram->during?->__invoke();
+
+            return $telegram->works ? Http::response(['ok' => true]) : throw new ConnectionException('cURL error 28: Operation timed out');
+        });
+
+        return $telegram;
     }
 
     public function test_csv_export_is_safe_for_excel(): void

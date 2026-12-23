@@ -9,6 +9,9 @@ RUN apt-get update \
  && a2enmod rewrite headers \
  && rm /etc/apache2/sites-enabled/000-default.conf
 
+# For the site behind a proxy in sites.conf.
+RUN a2enmod proxy proxy_http deflate
+
 COPY php.ini /usr/local/etc/php/conf.d/hosting.ini
 COPY memory.php /opt/memory.php
 COPY sites.conf /etc/apache2/sites-enabled/sites.conf

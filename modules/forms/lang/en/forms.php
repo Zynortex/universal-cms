@@ -60,11 +60,19 @@ return [
         'read' => 'Read',
         'notified' => 'Notified',
         'notify_error' => 'Notification error',
+        'next_try' => 'Next attempt',
         'export' => 'Export to CSV',
         'download' => 'Download',
         'resend' => 'Send notifications again',
         'resent' => 'Notifications sent',
         'not_resent' => 'Notifications were not sent',
+    ],
+    'states' => [
+        'none' => 'No notifications set up',
+        'sent' => 'Sent',
+        'sending' => 'Being sent',
+        'waiting' => 'Waiting to be sent',
+        'failed' => 'Not sent',
     ],
     'settings' => [
         'rate_limit' => 'Submissions from one IP address in 10 minutes',
@@ -78,6 +86,7 @@ return [
         'option' => 'Choose an option from the list.',
         'email_list' => 'Invalid email: :email',
         'mail_not_configured' => 'Mail is not set up: fill in System → Mail.',
+        'interrupted' => 'The sending was interrupted by the server.',
     ],
     'notification' => [
         'subject' => 'New submission: :form',

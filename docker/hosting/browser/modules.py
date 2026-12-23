@@ -16,14 +16,38 @@ from common import check, install_zip, module_row, press, report, sign_in, submi
 BASE = sys.argv[1].rstrip('/')
 
 
+def answer_time(browser, address, name):
+    """Seconds until the whole answer to a submission is received, not only its headers."""
+    context = browser.new_context()
+    html = context.request.get(address + '/').text()
+    slug, form = re.search(r'/forms/([\w-]+)">(.*?)</form>', html, re.S).groups()
+    value = lambda field: re.search(rf'name="{field}" value="([^"]*)"', form).group(1)
+    data = {'_token': value('_token'), '_stamp': value('_stamp'), 'website': '', re.search(r'name="(fields\[[^"]+)"', form).group(1): name}
+    time.sleep(3.5)
+    started = time.time()
+    answer = context.request.post(address + '/forms/' + slug, form=data, max_redirects=0)
+    seconds = time.time() - started
+    context.close()
+    return answer.status, seconds
+
+
 def forms(page):
-    """A form with Telegram, which is unreachable here: the visitor must not notice it."""
+    """Telegram and the mail server accept a connection and stay silent: the visitor must not notice it."""
+    page.goto(BASE + '/admin/mail')
+    page.wait_for_load_state('networkidle')
+    page.locator('select[id="form.mailer"]').select_option('smtp')
+    page.locator('input[id="form.host"]').fill('smtp.silent.test')
+    page.locator('input[id="form.from_address"]').fill('site@example.test')
+    submit(page)
+    page.get_by_text('Settings saved').first.wait_for()
+
     page.goto(BASE + '/admin/forms/create')
     page.wait_for_load_state('networkidle')
     page.locator('input[id="form.name"]').fill('Contact us')
     page.locator('input[id$=".label"]').first.fill('Your name')
     page.locator('input[id="form.slug"]').fill('contact')
     page.locator('button[role=switch][id$="on_home"]').click()
+    page.locator('input[id$="notify_emails"]').fill('owner@example.test')
     page.locator('input[id$="telegram_token"]').fill('123456:test-token')
     page.locator('input[id$="telegram_chat_id"]').fill('42')
     submit(page)
@@ -36,14 +60,18 @@ def forms(page):
     page.locator('.cms-form button').click()
     page.get_by_text('Your message has been sent').wait_for()
     seconds = time.time() - started
-    check(f'the visitor gets an answer while Telegram is down ({seconds:.1f} s)', seconds < 2, 'too slow')
+    check(f'the visitor gets an answer while Telegram and the mail server are silent ({seconds:.1f} s)', seconds < 2, 'too slow')
 
-    page.wait_for_timeout(6000)
+    for place, address in (('Apache with mod_php', BASE), ('a proxy in front of it', 'http://proxied.test')):
+        status, seconds = answer_time(page.context.browser, address, 'Boris')
+        check(f'{place}: the whole answer is there before the notifications ({seconds:.1f} s)', status == 302 and seconds < 2, f'{status}, {seconds:.1f} s')
+
+    page.wait_for_timeout(9000)
     page.goto(BASE + '/admin/form-submissions')
     page.locator('tr', has_text='Anna').get_by_text('View').click()
     page.wait_for_url(re.compile(r'/admin/form-submissions/\d+$'))
     text = page.locator('main').inner_text()
-    check('the submission is saved and the error is visible to the owner', 'Anna' in text and 'Telegram:' in text and 'test-token' not in text, text)
+    check('the submission is saved, both errors and the next attempt are visible to the owner', all(s in text for s in ('Anna', 'Telegram:', 'Email:', 'Waiting to be sent', 'Next attempt')) and 'test-token' not in text, text)
 
 
 def seo(page):

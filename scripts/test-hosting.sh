@@ -43,6 +43,14 @@ echo "== Modules from build/modules on http://public.test"
 "${COMPOSE[@]}" exec -T browser python /tests/modules.py http://public.test > build/hosting-modules.log 2>&1 || status=1
 if tail -1 build/hosting-modules.log | grep -q 'all passed'; then grep -E ' s\)|all passed' build/hosting-modules.log; else cat build/hosting-modules.log; fi
 
+echo "== cron: schedule:run repeats the notifications"
+"${COMPOSE[@]}" exec -T -u www-data -w /home/public/universal-cms web sh -c 'php artisan cms:module enable forms >/dev/null'
+"${COMPOSE[@]}" exec -T mysql mysql -uroot -proot -N cms_public -e "UPDATE form_submissions SET notify_at = '2020-01-01' ORDER BY id LIMIT 1" 2>/dev/null
+"${COMPOSE[@]}" exec -T -u www-data -w /home/public/universal-cms web sh -c 'php artisan schedule:run' > build/hosting-cron.log 2>&1 || status=1
+attempts="$("${COMPOSE[@]}" exec -T mysql mysql -uroot -proot -N cms_public -e "SELECT notify_attempts FROM form_submissions ORDER BY id LIMIT 1" 2>/dev/null | tr -d '\r')"
+if [ "$attempts" = 2 ]; then echo "ok    the second attempt is made"; else echo "FAIL  attempts: $attempts"; cat build/hosting-cron.log; status=1; fi
+"${COMPOSE[@]}" exec -T -u www-data -w /home/public/universal-cms web sh -c 'php artisan cms:module disable forms >/dev/null'
+
 # Files an attacker would love to find or run.
 "${COMPOSE[@]}" exec -T -u www-data web sh -c '
     for site in /home/root/universal-cms /home/public/universal-cms /home/folder/cms; do

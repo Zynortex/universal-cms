@@ -61,11 +61,19 @@ return [
         'read' => 'O‘qilgan',
         'notified' => 'Bildirishnomalar',
         'notify_error' => 'Bildirishnoma xatosi',
+        'next_try' => 'Keyingi urinish',
         'export' => 'CSV’ga eksport',
         'download' => 'Yuklab olish',
         'resend' => 'Bildirishnomalarni qayta yuborish',
         'resent' => 'Bildirishnomalar yuborildi',
         'not_resent' => 'Bildirishnomalar yuborilmadi',
+    ],
+    'states' => [
+        'none' => 'Sozlanmagan',
+        'sent' => 'Yuborildi',
+        'sending' => 'Yuborilmoqda',
+        'waiting' => 'Yuborilishi kutilmoqda',
+        'failed' => 'Yuborilmadi',
     ],
     'settings' => [
         'rate_limit' => '10 daqiqada bitta IP-manzildan arizalar soni',
@@ -79,6 +87,7 @@ return [
         'option' => 'Ro‘yxatdan variant tanlang.',
         'email_list' => 'Email noto‘g‘ri: :email',
         'mail_not_configured' => 'Pochta sozlanmagan: «Tizim → Pochta» bo‘limini to‘ldiring.',
+        'interrupted' => 'Server yuborishni to‘xtatib qo‘ydi.',
     ],
     'notification' => [
         'subject' => 'Yangi ariza: :form',
