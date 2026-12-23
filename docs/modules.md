@@ -37,3 +37,15 @@ A `/search` page and, in themes that support it, a search box in the header.
 - It works the same on SQLite, MySQL and MariaDB without extra services. Each source gives at most 200 results, to fit into the memory of cheap hosting. For a site with tens of thousands of posts, use an external search service.
 
 The module does not know other modules. To make your content searchable, see [Search](extending.md#search).
+
+## Gallery
+
+Photo albums: **Content → Gallery**.
+
+- Create an album, then upload photos or choose them from Media. The order is changed by dragging, captions are edited right in the list.
+- An album opens at `/gallery/<address>`, all albums at `/gallery`. The shortcode `[gallery summer]` puts an album into a page or a post.
+- A click opens a photo on the full screen: arrows, Esc and swipes work. Without JavaScript the link just opens the photo.
+- **Previews.** If PHP has the GD extension, the module makes copies of 640 and 1600 pixels when a photo is first shown, one per request. The copies have no EXIF, so the place where the photo was taken is not published with them, and the photo is turned the right way up. Without GD, or if a photo does not fit into memory, the original is shown, with its EXIF. The original file is never changed: whoever knows its address can still download it with all metadata.
+- The copies are in `public/uploads/gallery-previews`. The folder can be deleted at any time: the copies are made again.
+
+Permission: `gallery.manage`. The templates are `gallery::photos`, `gallery::show`, `gallery::index`; any rule of a theme overrides the built-in styles.

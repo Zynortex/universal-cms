@@ -1,15 +1,17 @@
 """The bundled modules, installed from their own zips: python modules.py <site address>. Runs after scenario.py."""
+import base64
 import glob
 import json
 import os
 import re
+import struct
 import sys
 import time
 import zipfile
 
 from playwright.sync_api import sync_playwright
 
-from common import check, install_zip, module_row, press, report, sign_in, submit, watch
+from common import check, install_zip, module_row, press, report, sign_in, submit, upload, watch
 
 BASE = sys.argv[1].rstrip('/')
 
@@ -78,7 +80,51 @@ def search(page):
     check('the search finds a post and marks the word', page.locator('.search-result mark').count() > 0 and title in page.locator('main').inner_text(), page.locator('main').inner_text())
 
 
-SCENARIOS = {'forms': forms, 'seo': seo, 'search': search}
+def phone_photo(page):
+    """A 12-megapixel photo as a phone saves it: lying on its side, with EXIF. The left half is red."""
+    data = page.evaluate("""() => {
+        const c = document.createElement('canvas'); c.width = 4000; c.height = 3000;
+        const g = c.getContext('2d'); g.fillStyle = 'red'; g.fillRect(0, 0, 2000, 3000); g.fillStyle = 'blue'; g.fillRect(2000, 0, 2000, 3000);
+        return c.toDataURL('image/jpeg', .8).split(',')[1];
+    }""")
+    jpeg = base64.b64decode(data)
+    exif = b'Exif\0\0II*\0' + struct.pack('<IHHHIHHI', 8, 1, 0x0112, 3, 1, 6, 0, 0) + b'GPS 41.31 69.24'
+    return jpeg[:2] + b'\xff\xe1' + struct.pack('>H', len(exif) + 2) + exif + jpeg[2:]
+
+
+def gallery(page):
+    page.goto(BASE + '/admin/albums/create')
+    page.wait_for_load_state('networkidle')
+    page.locator('input[id="form.title"]').fill('Summer')
+    page.locator('input[id="form.slug"]').fill('summer')
+    submit(page)
+    page.wait_for_url(re.compile(r'/admin/albums/\d+/edit'))
+    page.wait_for_load_state('networkidle')
+    page.get_by_role('button', name='Upload photos').click()
+    upload(page, 'phone.jpg', phone_photo(page), 'image/jpeg', '.fi-modal')
+    page.locator('.fi-modal button[type=submit]').last.click()
+    page.get_by_text('Photos added: 1').first.wait_for()
+
+    page.goto(BASE + '/gallery/summer')
+    page.locator('.gallery img').first.evaluate('i => i.decode()')
+    page.reload()
+    image = page.locator('.gallery img').first
+    image.evaluate('i => i.decode()')
+    size = image.evaluate('i => [i.naturalWidth, i.naturalHeight]')
+    source = image.get_attribute('src')
+    check('a photo from a phone is turned and made smaller', size == [480, 640] and '/uploads/gallery-previews/' in source, f'{size} {source}')
+    preview = page.request.get(source).body()
+    check('the preview has no EXIF', b'Exif' not in preview and b'GPS' not in preview)
+
+    page.locator('.gallery a').first.click()
+    page.locator('dialog[open] img').evaluate('i => i.decode()')
+    size = page.locator('dialog[open] img').evaluate('i => [i.naturalWidth, i.naturalHeight]')
+    check('the photo opens on the full screen', size == [1200, 1600], size)
+    page.keyboard.press('Escape')
+    check('Esc closes it', page.locator('dialog[open]').count() == 0)
+
+
+SCENARIOS = {'forms': forms, 'seo': seo, 'search': search, 'gallery': gallery}
 
 with sync_playwright() as p:
     browser = p.chromium.launch()

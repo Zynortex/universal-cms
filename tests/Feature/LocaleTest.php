@@ -29,7 +29,7 @@ class LocaleTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected array $modules = ['pages', 'blog', 'forms', 'seo', 'search'];
+    protected array $modules = ['pages', 'blog', 'forms', 'seo', 'search', 'gallery'];
 
     protected function switchTo(string $locale): void
     {
@@ -105,7 +105,7 @@ class LocaleTest extends TestCase
             // Названия языков в настройках и роль из теста всегда на своём языке.
             $html = str_replace(['Русский', 'Тестовая роль'], '', html_entity_decode(json_decode('"'.addcslashes($html, "\"\\\n\r\t/").'"') ?? $html));
 
-            $this->assertDoesNotMatchRegularExpression('/\b(admin|install|modules|permissions|blog::blog|pages::pages|forms::forms|seo::seo|search::search)\.[a-z_]+\.[a-z_]+(?=[<"\s])/', strip_tags($html), "Ключ без перевода: {$url}");
+            $this->assertDoesNotMatchRegularExpression('/\b(admin|install|modules|permissions|blog::blog|pages::pages|forms::forms|seo::seo|search::search|gallery::gallery)\.[a-z_]+\.[a-z_]+(?=[<"\s])/', strip_tags($html), "Ключ без перевода: {$url}");
 
             if ($locale !== 'ru') {
                 preg_match_all('/[^<>"]*[А-Яа-яЁё][^<>"]*/u', $html, $found);
@@ -227,7 +227,7 @@ class LocaleTest extends TestCase
     /** Во всех языках одни и те же ключи и одни и те же подстановки (:name). */
     public function test_translations_are_complete(): void
     {
-        foreach ([lang_path(), base_path('modules/blog/lang'), base_path('modules/pages/lang'), base_path('themes/default/lang')] as $dir) {
+        foreach ([lang_path(), ...glob(base_path('{modules,themes}/*/lang'), GLOB_BRACE)] as $dir) {
             foreach (File::files($dir.'/en') as $file) {
                 $english = Arr::dot(require $file->getPathname());
 
