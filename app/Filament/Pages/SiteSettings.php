@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Cms\Hooks;
 use App\Cms\Locales;
+use App\Cms\Mail\MailSettings;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
 use BackedEnum;
@@ -19,6 +20,7 @@ use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Arr;
 use UnitEnum;
 
 /**
@@ -51,7 +53,8 @@ class SiteSettings extends Page
 
     public function mount(): void
     {
-        $this->form->fill(app(Settings::class)->all() + [
+        // Настройки почты сюда не попадают: состояние страницы уходит в браузер, а там пароль, хоть и зашифрованный.
+        $this->form->fill(Arr::except(app(Settings::class)->all(), MailSettings::KEY) + [
             'theme' => app(ThemeManager::class)->active(),
             'locale' => app(Locales::class)->current(),
         ]);

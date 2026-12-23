@@ -70,6 +70,10 @@ A Filament resource in `src/Filament/Resources` appears in the admin panel as so
 
 If a model stores HTML from the rich text editor, add the cast `'body' => App\Cms\Content\CleanHtml::class`. It removes scripts and other unsafe markup both when the record is saved and when it is read, and keeps the formatting. YouTube and Vimeo players stay: the editor has a video block for them, and the CMS rebuilds the `<iframe>` itself with a sandbox. Any other `<iframe>` is removed. Code that adds its own markup, such as a player from another site, belongs in the `content.html` hook, which runs after the cleaning.
 
+### Sending mail
+
+Use Laravel's `Mail` as usual. The site owner sets up SMTP in **System → Mail**; until then letters only go to the log, and `App\Cms\Mail\MailSettings::configured()` returns `false`. There is no queue worker on shared hosting, so do not queue letters: send them after the response with `defer()`.
+
 ### Translations
 
 `lang/{locale}/file.php` works as usual in Laravel: `__('shop::file.key')`. To translate the title, description and permissions from `module.json`, add `lang/{locale}.json`, where the key is the text from the manifest:

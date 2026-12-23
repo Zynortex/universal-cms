@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Cms\Content\HtmlCleaner;
 use App\Cms\Hooks;
 use App\Cms\Locales;
+use App\Cms\Mail\MailSettings;
 use App\Cms\Modules\ModuleManager;
 use App\Cms\Permissions;
 use App\Cms\Settings;
@@ -32,6 +33,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton(HtmlCleaner::class);
         $this->app->singleton(Settings::class);
         $this->app->singleton(Locales::class);
+        $this->app->singleton(MailSettings::class);
         $this->app->singleton(Permissions::class);
 
         $this->app->singleton(ModuleManager::class, fn ($app) => new ModuleManager(
@@ -64,6 +66,8 @@ class CmsServiceProvider extends ServiceProvider
     {
         // Повторно, потому что Carbon при загрузке выставляет свой язык сам.
         $this->app->make(Locales::class)->apply();
+
+        $this->app->make(MailSettings::class)->apply();
 
         RichEditor::configureUsing(fn (RichEditor $editor) => $editor
             ->customBlocks([VideoBlock::class])
