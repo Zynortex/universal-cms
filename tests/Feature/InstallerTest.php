@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Cms\Install\Installer;
 use App\Cms\Modules\ModuleManager;
+use App\Cms\Settings;
 use App\Models\Menu;
 use App\Models\User;
 use Illuminate\Support\Facades\File;
@@ -44,21 +45,48 @@ class InstallerTest extends TestCase
     {
         $this->get('/')->assertRedirect(route('install.show'));
         $this->get('/admin')->assertRedirect(route('install.show'));
-        $this->get('/install')->assertOk()->assertSee('Установка CMS')->assertSee('PHP 8.4.0 или новее');
+        $this->get('/install?lang=ru')->assertOk()->assertSee('Установка CMS')->assertSee('PHP 8.4.0 или новее');
+    }
+
+    public function test_installer_language_comes_from_browser_or_link(): void
+    {
+        $visit = fn (string $url, string $languages) => $this->withHeader('Accept-Language', $languages)->get($url)->assertOk();
+
+        $visit('/install', 'ru-RU,ru;q=0.9,en;q=0.8')->assertSee('Установка CMS')->assertSee('name="locale" value="ru"', false);
+        $visit('/install', 'uz-UZ,uz;q=0.9,ru;q=0.8')->assertSee('CMS’ni o‘rnatish')->assertSee('<html lang="uz">', false);
+        $visit('/install', 'en-US')->assertSee('Install the CMS');
+        $visit('/install', 'de-DE,de;q=0.9')->assertSee('Install the CMS')->assertDontSee('Установка');
+        $visit('/install?lang=uz', 'ru')->assertSee('CMS’ni o‘rnatish');
+        $visit('/install?lang=xx', 'ru')->assertSee('Установка CMS');
+        $visit('/install?lang[]=ru', 'en')->assertSee('Install the CMS');
+    }
+
+    public function test_installer_errors_are_in_selected_language(): void
+    {
+        $messages = [
+            'en' => 'The site name field is required.',
+            'ru' => 'Заполните поле «Название сайта».',
+            'uz' => '«Sayt nomi» maydonini to‘ldiring.',
+        ];
+
+        foreach ($messages as $locale => $message) {
+            $this->post('/install', ['locale' => $locale, 'db_connection' => 'sqlite'])->assertSessionHasErrors(['site_name' => $message]);
+        }
     }
 
     public function test_installer_warns_about_php_without_security_fixes(): void
     {
         config(['cms.php.secure' => [PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION => '99.0.0']]);
-        $this->get('/install')->assertOk()->assertSee('выпуска безопасности PHP');
+        $this->get('/install?lang=ru')->assertOk()->assertSee('выпуска безопасности PHP');
 
         config(['cms.php.secure' => [PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION => '1.0.0']]);
-        $this->get('/install')->assertOk()->assertDontSee('выпуска безопасности PHP');
+        $this->get('/install?lang=ru')->assertOk()->assertDontSee('выпуска безопасности PHP');
     }
 
     public function test_installer_sets_up_site_with_sqlite(): void
     {
         $this->post('/install', [
+            'locale' => 'ru',
             'site_name' => 'Сайт компании',
             'db_connection' => 'sqlite',
             'admin_name' => 'Бахтиёр',
@@ -83,6 +111,8 @@ class InstallerTest extends TestCase
         $this->assertStringContainsString('DB_CONNECTION=sqlite', $env);
         $this->assertStringContainsString('APP_NAME="Сайт компании"', $env);
         $this->assertStringContainsString('APP_DEBUG=false', $env);
+        $this->assertStringContainsString('APP_LOCALE=ru', $env);
+        $this->assertSame('ru', app(Settings::class)->get('locale'));
 
         // Повторно установить нельзя.
         $this->get('/install')->assertRedirect('/');

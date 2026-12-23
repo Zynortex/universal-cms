@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Cms\Hooks;
+use App\Cms\Locales;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
 use BackedEnum;
@@ -27,15 +28,21 @@ class SiteSettings extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Сайт';
-
-    protected static ?string $navigationLabel = 'Настройки';
-
-    protected static ?string $title = 'Настройки сайта';
+    protected static string|UnitEnum|null $navigationGroup = 'Site';
 
     protected static ?string $slug = 'settings';
 
     public ?array $data = [];
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.settings.label');
+    }
+
+    public function getTitle(): string
+    {
+        return __('admin.settings.title');
+    }
 
     public static function canAccess(): bool
     {
@@ -46,27 +53,33 @@ class SiteSettings extends Page
     {
         $this->form->fill(app(Settings::class)->all() + [
             'theme' => app(ThemeManager::class)->active(),
+            'locale' => app(Locales::class)->current(),
         ]);
     }
 
     public function form(Schema $schema): Schema
     {
         $fields = [
-            Section::make('Сайт')
+            Section::make(__('admin.settings.site'))
                 ->schema([
                     TextInput::make('site_name')
-                        ->label('Название сайта')
+                        ->label(__('admin.settings.site_name'))
                         ->required()
                         ->maxLength(255),
                     Textarea::make('site_description')
-                        ->label('Описание сайта')
-                        ->helperText('Используется в мета-теге description на страницах без своего описания.')
+                        ->label(__('admin.settings.site_description'))
+                        ->helperText(__('admin.settings.site_description_hint'))
                         ->rows(2),
+                    Select::make('locale')
+                        ->label(__('admin.settings.locale'))
+                        ->helperText(__('admin.settings.locale_hint'))
+                        ->options(fn () => app(Locales::class)->all())
+                        ->required(),
                 ]),
-            Section::make('Внешний вид')
+            Section::make(__('admin.settings.appearance'))
                 ->schema([
                     Select::make('theme')
-                        ->label('Тема')
+                        ->label(__('admin.settings.theme'))
                         ->options(fn () => collect(app(ThemeManager::class)->all())
                             ->map(fn (array $theme) => $theme['title'].' '.$theme['version'])
                             ->all())
@@ -87,7 +100,7 @@ class SiteSettings extends Page
                 ->livewireSubmitHandler('save')
                 ->footer([
                     Actions::make([
-                        Action::make('save')->label('Сохранить')->submit('save'),
+                        Action::make('save')->label(__('admin.settings.save'))->submit('save'),
                     ]),
                 ]),
         ]);
@@ -95,8 +108,17 @@ class SiteSettings extends Page
 
     public function save(): void
     {
-        app(Settings::class)->set($this->form->getState());
+        $locales = app(Locales::class);
+        $previous = $locales->current();
 
-        Notification::make()->title('Настройки сохранены')->success()->send();
+        app(Settings::class)->set($this->form->getState());
+        $locales->apply();
+
+        Notification::make()->title(__('admin.settings.saved'))->success()->send();
+
+        // Меню и подписи страницы уже выведены на прежнем языке, поэтому открываем её заново.
+        if ($locales->current() !== $previous) {
+            $this->redirect(static::getUrl());
+        }
     }
 }

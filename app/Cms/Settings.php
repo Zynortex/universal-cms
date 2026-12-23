@@ -5,6 +5,7 @@ namespace App\Cms;
 use App\Cms\Install\Installer;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -27,7 +28,11 @@ class Settings
         }
 
         try {
-            return $this->values = Cache::rememberForever(self::CACHE_KEY, fn () => Setting::query()->pluck('value', 'key')->all());
+            // Язык сайта нужен раньше, чем Laravel привязывает модели к базе, поэтому берём таблицу напрямую.
+            return $this->values = Cache::rememberForever(self::CACHE_KEY, fn () => DB::table((new Setting)->getTable())
+                ->pluck('value', 'key')
+                ->map(fn ($value) => json_decode((string) $value, true))
+                ->all());
         } catch (Throwable) {
             // База недоступна: показываем сайт с настройками по умолчанию.
             return [];
