@@ -17,20 +17,51 @@ trait ChecksSchema
      */
     protected function checkSchema(array $data): array
     {
-        $kinds = app(FieldTypes::class);
-
-        // От прежнего вида поля в форме могли остаться чужие настройки.
-        $data['fields'] = array_values(array_map(function (array $field) use ($kinds): array {
-            $allowed = array_unique(array_map(fn (string $key) => explode('.', $key)[0], array_keys($kinds->find((string) ($field['type'] ?? ''))?->settingsRules() ?? [])));
-            $field['settings'] = Arr::only((array) ($field['settings'] ?? []), $allowed);
-
-            return Arr::only($field, ['key', 'type', 'label', 'hint', 'required', 'settings']);
-        }, $data['fields'] ?? []));
+        $data['fields'] = $this->fieldsFromForm($data['fields'] ?? []);
 
         try {
             return app(TypeSchema::class)->check($data);
         } catch (InvalidSchema $e) {
             throw ValidationException::withMessages(['data.fields' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * От прежнего вида поля в форме могли остаться чужие настройки: берём только свои.
+     *
+     * @param  array<int|string, array<string, mixed>>  $fields
+     * @return array<int, array<string, mixed>>
+     */
+    protected function fieldsFromForm(array $fields): array
+    {
+        return array_values(array_map(function (array $field): array {
+            $kind = app(FieldTypes::class)->find((string) ($field['type'] ?? ''));
+            $settings = Arr::only((array) ($field['settings'] ?? []), array_map(fn (string $key) => explode('.', $key)[0], array_keys($kind?->settingsRules() ?? [])));
+
+            if (is_array($settings['fields'] ?? null)) {
+                $settings['fields'] = $this->fieldsFromForm($settings['fields']);
+            }
+
+            return ['settings' => $settings] + Arr::only($field, ['key', 'type', 'label', 'hint', 'required', 'filter']);
+        }, $fields));
+    }
+
+    /**
+     * Скрытые поля в форме не показываем, и внутри повторителя тоже.
+     *
+     * @param  array<int, array<string, mixed>>  $fields
+     * @return array<int, array<string, mixed>>
+     */
+    protected function fieldsForForm(array $fields): array
+    {
+        $fields = array_values(array_filter($fields, fn (array $field) => empty($field['removed'])));
+
+        foreach ($fields as $index => $field) {
+            if (is_array($field['settings']['fields'] ?? null)) {
+                $fields[$index]['settings']['fields'] = $this->fieldsForForm($field['settings']['fields']);
+            }
+        }
+
+        return $fields;
     }
 }

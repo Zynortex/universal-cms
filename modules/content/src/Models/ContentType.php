@@ -15,6 +15,9 @@ class ContentType extends Model
     /** @var array<string, Field>|null */
     protected ?array $fieldObjects = null;
 
+    /** Описание, из которого сделаны объекты: после refresh() или update() оно другое. */
+    protected ?string $fieldSource = null;
+
     protected function casts(): array
     {
         return ['has_archive' => 'boolean', 'per_page' => 'integer', 'fields' => 'array', 'schema_version' => 'integer'];
@@ -27,7 +30,7 @@ class ContentType extends Model
             $type->key = $type->getOriginal('key');
 
             if ($type->isDirty('fields')) {
-                $type->keepMissingFields((array) $type->getOriginal('fields'));
+                $type->fields = self::keepMissing($type->fields, (array) $type->getOriginal('fields'));
                 $type->schema_version++;
             }
         });
@@ -38,7 +41,13 @@ class ContentType extends Model
             }
         });
 
-        static::saved(fn () => app(Types::class)->flush());
+        static::saved(function (ContentType $type) {
+            app(Types::class)->flush();
+
+            if ($type->wasChanged('fields') && self::indexedKeys($type->fields) !== self::indexedKeys((array) json_decode((string) $type->getPrevious()['fields'], true))) {
+                $type->reindex();
+            }
+        });
         static::deleted(fn () => app(Types::class)->flush());
     }
 
@@ -56,8 +65,11 @@ class ContentType extends Model
     /** @return array<string, Field> вместе со скрытыми полями */
     public function allFields(): array
     {
-        if ($this->fieldObjects === null) {
+        $source = $this->attributes['fields'] ?? null;
+
+        if ($this->fieldObjects === null || $this->fieldSource !== $source) {
             $this->fieldObjects = [];
+            $this->fieldSource = $source;
 
             foreach ($this->fields ?? [] as $data) {
                 $this->fieldObjects[$data['key']] = Field::fromArray($data);
@@ -67,13 +79,20 @@ class ContentType extends Model
         return $this->fieldObjects;
     }
 
-    public function setAttribute($key, $value): mixed
+    /** Строит индекс всех записей типа: нужно, когда поле отметили для фильтров. */
+    public function reindex(): void
     {
-        if ($key === 'fields') {
-            $this->fieldObjects = null;
-        }
+        $this->entries()->chunkById(200, fn ($entries) => $entries->each->reindex());
+    }
 
-        return parent::setAttribute($key, $value);
+    /** @return array<int, string> */
+    protected static function indexedKeys(array $fields): array
+    {
+        $keys = array_map(fn (array $data) => ($field = Field::fromArray($data))->isActive() && $field->isIndexed() ? $field->key : null, $fields);
+        $keys = array_values(array_filter($keys));
+        sort($keys);
+
+        return $keys;
     }
 
     public function permission(): string
@@ -86,14 +105,25 @@ class ContentType extends Model
         return url($this->slug);
     }
 
-    /** Поле, которое убрали из формы, становится скрытым: его данные остаются в записях. */
-    protected function keepMissingFields(array $old): void
+    /**
+     * Поле, которое убрали из формы, становится скрытым: его данные остаются в записях. То же внутри повторителя.
+     *
+     * @param  array<int, array<string, mixed>>  $new
+     * @param  array<int, array<string, mixed>>  $old
+     * @return array<int, array<string, mixed>>
+     */
+    protected static function keepMissing(array $new, array $old): array
     {
-        $keys = array_column($this->fields, 'key');
-        $missing = array_filter($old, fn (array $field) => ! in_array($field['key'], $keys, true));
+        $old = array_column($old, null, 'key');
 
-        if ($missing) {
-            $this->fields = [...$this->fields, ...array_values(array_map(fn (array $field) => ['removed' => true] + $field, $missing))];
+        foreach ($new as $index => $field) {
+            if (isset($field['settings']['fields'], $old[$field['key']]['settings']['fields'])) {
+                $new[$index]['settings']['fields'] = self::keepMissing($field['settings']['fields'], $old[$field['key']]['settings']['fields']);
+            }
         }
+
+        $missing = array_diff_key($old, array_column($new, null, 'key'));
+
+        return [...$new, ...array_values(array_map(fn (array $field) => ['removed' => true] + $field, $missing))];
     }
 }

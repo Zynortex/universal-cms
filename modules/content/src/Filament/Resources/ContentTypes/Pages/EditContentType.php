@@ -18,7 +18,7 @@ class EditContentType extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $data['fields'] = array_values(array_filter($data['fields'] ?? [], fn (array $field) => empty($field['removed'])));
+        $data['fields'] = $this->fieldsForForm($data['fields'] ?? []);
 
         return $data;
     }

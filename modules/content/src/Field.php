@@ -17,6 +17,7 @@ final class Field
         public readonly ?string $hint = null,
         public readonly bool $required = false,
         public readonly array $settings = [],
+        public readonly bool $filter = false,
         public readonly bool $removed = false,
     ) {}
 
@@ -30,6 +31,7 @@ final class Field
             ($data['hint'] ?? null) ?: null,
             (bool) ($data['required'] ?? false),
             (array) ($data['settings'] ?? []),
+            (bool) ($data['filter'] ?? false),
             (bool) ($data['removed'] ?? false),
         );
     }
@@ -44,6 +46,7 @@ final class Field
             'hint' => $this->hint,
             'required' => $this->required,
             'settings' => $this->settings,
+            'filter' => $this->filter,
             'removed' => $this->removed,
         ], fn ($value) => $value !== null && $value !== false && $value !== []);
     }
@@ -58,6 +61,14 @@ final class Field
     public function isActive(): bool
     {
         return ! $this->removed && $this->kind() !== null;
+    }
+
+    /** По полю можно фильтровать и сортировать. */
+    public function isIndexed(): bool
+    {
+        $kind = $this->kind();
+
+        return $kind !== null && $kind->indexColumn() !== null && ($this->filter || $kind->isAlwaysIndexed());
     }
 
     public function setting(string $name, mixed $default = null): mixed

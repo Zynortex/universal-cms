@@ -22,6 +22,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
+use Modules\Content\Fields\RepeaterField;
 use Modules\Content\FieldTypes;
 use Modules\Content\Filament\Resources\ContentTypes\Pages\CreateContentType;
 use Modules\Content\Filament\Resources\ContentTypes\Pages\EditContentType;
@@ -136,8 +137,11 @@ class ContentTypeResource extends Resource
     }
 
     /** @param  array<string, string>  $kinds  виды полей, которые можно выбрать */
-    public static function fieldsRepeater(string $name, array $kinds): Repeater
+    public static function fieldsRepeater(string $name, array $kinds, bool $nested = false): Repeater
     {
+        // Поле внутри повторителя ищем в его настройках: ключ повторителя на три уровня выше.
+        $isSaved = fn (?ContentType $record, ?string $key, Get $get): bool => static::isSaved($record, $key, $nested ? $get('../../../key') : null);
+
         return Repeater::make($name)
             ->hiddenLabel()
             ->schema([
@@ -151,7 +155,7 @@ class ContentTypeResource extends Resource
                         ->required()
                         ->live()
                         // Сменить вид у поля с данными нельзя: значения могли бы пропасть.
-                        ->disabled(fn (Get $get, ?ContentType $record) => static::isSaved($record, $get('key')))
+                        ->disabled(fn (Get $get, ?ContentType $record) => $isSaved($record, $get('key'), $get))
                         ->dehydrated(),
                     TextInput::make('key')
                         ->label(__('content::content.fields.key'))
@@ -159,15 +163,20 @@ class ContentTypeResource extends Resource
                         ->maxLength(50)
                         ->regex(TypeSchema::KEY)
                         ->distinct()
-                        ->disabled(fn (?string $state, ?ContentType $record) => static::isSaved($record, $state))
+                        ->disabled(fn (?string $state, ?ContentType $record, Get $get) => $isSaved($record, $state, $get))
                         ->dehydrated(),
                 ])->columns(3),
                 Group::make([
                     TextInput::make('hint')->label(__('content::content.fields.help'))->maxLength(500)->columnSpan(2),
                     Toggle::make('required')->label(__('content::content.fields.required'))->inline(false),
-                ])->columns(3),
+                    Toggle::make('filter')
+                        ->label(__('content::content.fields.filter'))
+                        ->helperText(__('content::content.fields.filter_hint'))
+                        ->inline(false)
+                        ->visible(fn (Get $get) => ! $nested && static::canFilter($get('type'))),
+                ])->columns(4),
                 // Пустые настройки ушли бы в браузер как null, и введённое в них терялось бы. Скрытое поле делает их объектом.
-                Group::make(fn (Get $get): array => [Hidden::make('_')->default('1'), ...static::settingsFor($get('type') ?? $get('../type'))])
+                Group::make(fn (Get $get): array => [Hidden::make('_')->default('1'), ...static::settingsFor($get('type'))])
                     ->statePath('settings')
                     ->columns(2),
             ])
@@ -175,7 +184,7 @@ class ContentTypeResource extends Resource
             ->itemLabel(fn (array $state) => $state['label'] ?? null)
             ->addActionLabel(__('content::content.fields.add'))
             ->defaultItems(0)
-            ->maxItems(TypeSchema::MAX_FIELDS);
+            ->maxItems($nested ? RepeaterField::MAX_FIELDS : TypeSchema::MAX_FIELDS);
     }
 
     /** @return array<int, Component> */
@@ -184,9 +193,22 @@ class ContentTypeResource extends Resource
         return app(FieldTypes::class)->find((string) $type)?->settingsForm() ?? [];
     }
 
-    protected static function isSaved(?ContentType $record, ?string $key): bool
+    protected static function isSaved(?ContentType $record, ?string $key, ?string $repeater): bool
     {
-        return $record !== null && $key !== null && isset($record->allFields()[$key]);
+        if ($record === null || $key === null) {
+            return false;
+        }
+
+        return $repeater === null
+            ? isset($record->allFields()[$key])
+            : in_array($key, array_column($record->allFields()[$repeater]?->setting('fields', []) ?? [], 'key'), true);
+    }
+
+    protected static function canFilter(?string $type): bool
+    {
+        $kind = app(FieldTypes::class)->find((string) $type);
+
+        return $kind !== null && $kind->indexColumn() !== null && ! $kind->isAlwaysIndexed();
     }
 
     public static function table(Table $table): Table

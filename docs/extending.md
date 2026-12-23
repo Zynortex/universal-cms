@@ -182,7 +182,7 @@ A theme can show the search box with `@includeIf('search::form')`: it appears wh
 
 ### Fallbacks and helpers
 
-Missing templates are taken from the `default` theme. `lang/{locale}.json` translates the texts of `theme.json`, just as it does for modules. Template helpers: `cms_setting()`, `cms_menu('main')`, `cms_filter()`, `theme_asset()`, `theme_setting()`.
+Missing templates are taken from the `default` theme. `lang/{locale}.json` translates the texts of `theme.json`, just as it does for modules. Template helpers: `cms_setting()`, `cms_menu('main')`, [`cms_entries('event')`](content-types.md#lists-of-entries), `cms_filter()`, `theme_asset()`, `theme_setting()`.
 
 ## Interface languages
 

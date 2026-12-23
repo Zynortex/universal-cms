@@ -24,7 +24,7 @@ class ToggleField extends FieldType
     }
 
     /** Выключенный флажок это тоже ответ, поэтому null здесь не бывает. */
-    public function clean(mixed $value, Field $field): mixed
+    public function clean(mixed $value, Field $field, mixed $old = null): mixed
     {
         return filter_var($value, FILTER_VALIDATE_BOOLEAN);
     }
@@ -37,5 +37,15 @@ class ToggleField extends FieldType
     public function render(mixed $value, Field $field): string
     {
         return e(__($value ? 'content::content.yes' : 'content::content.no'));
+    }
+
+    public function indexColumn(): ?string
+    {
+        return 'v_number';
+    }
+
+    public function indexValues(mixed $stored, Field $field): array
+    {
+        return [(int) (bool) $stored];
     }
 }

@@ -1,4 +1,4 @@
-"""The bundled modules, installed from their own zips: python modules.py <site address>. Runs after scenario.py."""
+"""The bundled modules, installed from their own zips: python modules.py <site address> [module]... Runs after scenario.py."""
 import base64
 import glob
 import json
@@ -165,18 +165,21 @@ def gallery(page):
     check('Esc closes it', page.locator('dialog[open]').count() == 0)
 
 
-def add_field(page, label, kind, required=False):
-    """Adds a field to a content type and returns its block."""
-    fields = page.locator('.fi-fo-repeater-item')
-    before = fields.count()
-    page.get_by_role('button', name='Add a field').click()
+PICTURE = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+
+
+def add_field(page, label, kind, inside=None, switches=()):
+    """Adds a field to a content type, or to a repeater of the type, and returns its block."""
+    before = page.locator('.fi-fo-repeater-item').count()
+    # The button of the type is the last one on the page, the button of a repeater is inside its block.
+    (inside or page).get_by_role('button', name='Add a field').last.click()
     page.wait_for_function('n => document.querySelectorAll(".fi-fo-repeater-item").length > n', arg=before)
-    field = fields.last
-    field.locator('select[id$=".type"]').select_option(kind)
-    page.wait_for_load_state('networkidle')
-    field.locator('input[id$=".label"]').fill(label)
-    if required:
-        field.locator('button[role=switch][id$=".required"]').click()
+    field = page.locator('.fi-fo-repeater-item').nth(before)
+    with page.expect_response(lambda r: '/livewire' in r.url):
+        field.locator('select[id$=".type"]').first.select_option(kind)
+    field.locator('input[id$=".label"]').first.fill(label)
+    for name in switches:
+        field.locator(f'button[role=switch][id$=".{name}"]').first.click()
     return field
 
 
@@ -187,9 +190,14 @@ def content(page):
     page.locator('input[id="form.title"]').fill('Apartments')
     page.locator('input[id="form.singular"]').fill('Apartment')
     page.wait_for_function('() => document.getElementById("form.slug").value === "apartments"')
-    price = add_field(page, 'Price', 'number', required=True)
+    price = add_field(page, 'Price', 'number', switches=('required', 'filter'))
     price.locator('input[id$=".unit"]').fill('USD')
     add_field(page, 'About', 'html')
+    add_field(page, 'Photo', 'image')
+    rooms = add_field(page, 'Rooms', 'repeater')
+    add_field(page, 'Room', 'text', inside=rooms)
+    add_field(page, 'Area', 'number', inside=rooms).locator('input[id$=".unit"]').fill('sq m')
+    page.screenshot(path='/build/hosting-content-type.png', full_page=True)
     submit(page)
     page.wait_for_url(re.compile(r'/admin/content-types/\d+/edit'))
     page.wait_for_load_state('networkidle')
@@ -205,6 +213,14 @@ def content(page):
     page.locator('input[id="form.data.price"]').fill('52000')
     page.locator('.tiptap').first.click()
     page.keyboard.type('A bright kitchen')
+    page.get_by_role('button', name='Add to rooms').click()
+    page.locator('input[id$=".room"]').fill('Kitchen')
+    page.locator('input[id$=".area"]').fill('14')
+    page.get_by_role('button', name='Upload').click()
+    upload(page, 'yard.png', PICTURE, 'image/png', '.fi-modal')
+    page.locator('.fi-modal button[type=submit]').last.click()
+    page.locator('.fi-fo-select', has_text='yard.png').wait_for()
+    page.screenshot(path='/build/hosting-content-entry.png', full_page=True)
     page.locator('select[id="form.status"]').select_option('published')
     submit(page)
     page.wait_for_url(re.compile(r'/admin/entries/apartments/\d+/edit'))
@@ -212,7 +228,9 @@ def content(page):
     page.goto(BASE + '/apartments')
     page.locator('.card a', has_text='Two rooms near the park').click()
     text = page.locator('main').inner_text()
-    check('content: the list and the entry open on the site', page.url == BASE + '/apartments/two-rooms-near-the-park' and '52,000\u00a0USD' in text and 'A bright kitchen' in text, text)
+    check('content: the list and the entry open on the site', page.url == BASE + '/apartments/two-rooms-near-the-park' and all(part in text for part in ('52,000\u00a0USD', 'A bright kitchen', 'Kitchen', '14\u00a0sq m')), text)
+    check('content: the uploaded picture is shown', page.locator('main .entry-images img').evaluate('i => i.complete && i.naturalWidth > 0'))
+    page.screenshot(path='/build/hosting-content-site.png', full_page=True)
 
 
 SCENARIOS = {'forms': forms, 'seo': seo, 'search': search, 'gallery': gallery, 'content': content}
@@ -226,7 +244,7 @@ with sync_playwright() as p:
         with zipfile.ZipFile(path) as z:
             manifest = json.loads(z.read(next(n for n in z.namelist() if n.count('/') == 1 and n.endswith('/module.json'))))
         name, text = manifest['name'], manifest['description']
-        if name in ('pages', 'blog'):
+        if name in ('pages', 'blog') or (sys.argv[2:] and name not in sys.argv[2:]):
             continue
         try:
             if module_row(page, BASE, text).get_by_role('button', name='Disable', exact=True).count():

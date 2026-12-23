@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Cms\Hooks;
+use App\Models\Media;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -10,6 +11,7 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
+use Modules\Blog\Models\Post;
 use Modules\Content\Field;
 use Modules\Content\Filament\Resources\ContentTypes\Pages\CreateContentType;
 use Modules\Content\Filament\Resources\ContentTypes\Pages\EditContentType;
@@ -398,5 +400,218 @@ class ContentModuleTest extends TestCase
         $level = DB::transactionLevel();
         $this->entry()->delete();
         $this->assertSame(['saving', 'saved Из модуля '.$level, 'deleted'], $log);
+    }
+
+    /** Картинка в медиатеке. */
+    protected function image(string $name = 'a.png', string $type = 'image/png'): Media
+    {
+        return Media::query()->create(['path' => 'media/'.$name, 'name' => $name, 'mime_type' => $type, 'alt' => 'Вид "из окна"']);
+    }
+
+    public function test_images_are_shown_and_missing_files_are_skipped(): void
+    {
+        $this->type([['key' => 'photo', 'type' => 'image', 'label' => 'Фото'], ['key' => 'plan', 'type' => 'images', 'label' => 'Планы']]);
+        [$a, $b, $pdf] = [$this->image('a.png'), $this->image('b.png'), $this->image('c.pdf', 'application/pdf')];
+        $entry = $this->entry(['photo' => (string) $a->id, 'plan' => [$b->id, $a->id, $pdf->id, 999, 'x', $b->id]]);
+
+        $this->assertSame($a->id, $entry->field('photo')->id);
+        $this->assertSame([$b->id, $a->id], $entry->field('plan')->pluck('id')->all());
+        $this->get('/flats/dvushka')->assertOk()->assertSee('src="'.$b->url().'" alt="Вид &quot;из окна&quot;"', false)->assertDontSee('c.pdf');
+
+        $a->delete();
+        app()->forgetScopedInstances();
+        $this->assertNull(Entry::query()->sole()->field('photo'));
+        $this->get('/flats/dvushka')->assertOk()->assertDontSee('a.png');
+    }
+
+    public function test_relations_never_show_unpublished_entries(): void
+    {
+        $this->type([
+            ['key' => 'similar', 'type' => 'relation', 'label' => 'Похожие', 'settings' => ['target' => 'entry:flat', 'multiple' => true]],
+            ['key' => 'page', 'type' => 'relation', 'label' => 'Условия', 'settings' => ['target' => 'page']],
+            ['key' => 'news', 'type' => 'relation', 'label' => 'Новость', 'settings' => ['target' => 'post']],
+            ['key' => 'rows', 'type' => 'repeater', 'label' => 'Строки', 'settings' => ['fields' => [
+                ['key' => 'name', 'type' => 'text', 'label' => 'Имя'],
+                ['key' => 'link', 'type' => 'relation', 'label' => 'Ссылка', 'settings' => ['target' => 'page']],
+            ]]],
+        ]);
+        $open = $this->entry(attributes: ['title' => 'Открытая', 'slug' => 'open']);
+        $draft = $this->entry(attributes: ['title' => 'Скрытая', 'slug' => 'hidden', 'status' => 'draft']);
+        $future = $this->entry(attributes: ['title' => 'Отложенная', 'slug' => 'later', 'published_at' => now()->addDay()]);
+        $page = Page::query()->create(['title' => 'Тайная страница', 'slug' => 'secret', 'status' => 'draft']);
+        $post = Post::query()->create(['title' => 'Тайная новость', 'slug' => 'secret-post', 'status' => 'published', 'published_at' => now()->addDay()]);
+        $entry = $this->entry([
+            'similar' => [$draft->id, $open->id, $future->id, 999], 'page' => $page->id, 'news' => [$post->id],
+            'rows' => [['name' => 'Первая', 'link' => $page->id]],
+        ]);
+
+        $this->assertSame(['Открытая'], $entry->field('similar')->pluck('title')->all());
+        $this->assertNull($entry->field('page'));
+        $this->assertNull($entry->field('news'));
+        $this->assertNull($entry->field('rows')[0]['link']);
+        $this->assertStringNotContainsString('Тайная', (string) $entry->search_text);
+        $this->get('/flats/dvushka')->assertOk()->assertSee('Открытая')->assertSee('Первая')
+            ->assertDontSee('Скрытая')->assertDontSee('Отложенная')->assertDontSee('Тайная')->assertDontSee('/secret');
+
+        $page->update(['status' => 'published']);
+        $this->travel(2)->days();
+        $this->get('/flats/dvushka')->assertOk()->assertSee('Тайная страница')->assertSee('Тайная новость')->assertSee('Отложенная')->assertDontSee('Скрытая');
+    }
+
+    public function test_repeater_keeps_rows_and_data_of_removed_nested_fields(): void
+    {
+        $type = $this->type([['key' => 'rooms', 'type' => 'repeater', 'label' => 'Комнаты', 'settings' => ['fields' => [
+            ['key' => 'name', 'type' => 'text', 'label' => 'Комната'],
+            ['key' => 'area', 'type' => 'number', 'label' => 'Площадь', 'settings' => ['decimals' => 1, 'unit' => 'м²']],
+            ['key' => 'warm', 'type' => 'toggle', 'label' => 'Тёплая'],
+        ]]]]);
+        $entry = $this->entry(['rooms' => [
+            ['name' => 'Кухня', 'area' => '12.34'], ['name' => '', 'area' => null, 'warm' => false], 'мусор', ['name' => '<b>Зал</b>', 'area' => 20, 'warm' => true, 'x' => 1],
+        ]]);
+
+        $rows = $entry->field('rooms');
+        $this->assertSame([['name' => 'Кухня', 'area' => 12.3, 'warm' => false], ['name' => '<b>Зал</b>', 'area' => 20, 'warm' => true]], $rows->all());
+        $this->get('/flats/dvushka')->assertSee("12,3\u{A0}м²")->assertSee('&lt;b&gt;Зал&lt;/b&gt;', false);
+        $this->assertStringContainsString('Кухня', $entry->search_text);
+
+        // Убираем площадь, потом меняем строки местами и сохраняем: площадь остаётся у своей комнаты.
+        $fields = $type->fields;
+        array_splice($fields[0]['settings']['fields'], 1, 1);
+        $type->update(['fields' => $fields]);
+        $entry = Entry::query()->sole();
+        $entry->update(['data' => ['rooms' => array_reverse($entry->data['rooms'])]]);
+        $this->assertSame([20, 12.3], array_map(fn (array $row) => $row['area'] + 0, $entry->refresh()->data['rooms']));
+        $this->assertSame(['name', 'warm'], array_keys($entry->field('rooms')[0]));
+    }
+
+    public function test_repeater_inside_repeater_is_refused(): void
+    {
+        $this->expectException(InvalidSchema::class);
+        $this->expectExceptionMessage('повторитель нельзя поставить внутрь повторителя');
+        $this->type([['key' => 'a', 'type' => 'repeater', 'label' => 'A', 'settings' => ['fields' => [
+            ['key' => 'b', 'type' => 'repeater', 'label' => 'B', 'settings' => ['fields' => [['key' => 'c', 'type' => 'text', 'label' => 'C']]]],
+        ]]]]);
+    }
+
+    public function test_entries_are_filtered_and_sorted_by_fields(): void
+    {
+        $type = $this->type([
+            ['key' => 'price', 'type' => 'number', 'label' => 'Цена', 'filter' => true, 'settings' => ['decimals' => 2]],
+            ['key' => 'city', 'type' => 'select', 'label' => 'Город', 'filter' => true, 'settings' => ['options' => [['label' => 'Самарканд', 'value' => 'samarkand'], ['label' => 'Бухара', 'value' => 'bukhara']]]],
+            ['key' => 'ready', 'type' => 'date', 'label' => 'Сдача', 'filter' => true],
+            ['key' => 'lift', 'type' => 'toggle', 'label' => 'Лифт', 'filter' => true],
+            ['key' => 'parent', 'type' => 'relation', 'label' => 'Дом', 'settings' => ['target' => 'page', 'multiple' => true]],
+            ['key' => 'note', 'type' => 'text', 'label' => 'Заметка'],
+        ]);
+        $house = Page::query()->create(['title' => 'Дом', 'slug' => 'house', 'status' => 'published']);
+        $this->entry(['price' => 100.5, 'city' => 'samarkand', 'ready' => '2027-01-10', 'lift' => true, 'parent' => [$house->id, 77], 'note' => 'x'], ['title' => 'A', 'slug' => 'a', 'published_at' => '2026-01-01']);
+        $this->entry(['price' => 90, 'city' => 'bukhara', 'ready' => '2026-05-01'], ['title' => 'B', 'slug' => 'b', 'published_at' => '2026-02-01']);
+        $this->entry(['price' => 1000, 'city' => 'samarkand'], ['title' => 'C', 'slug' => 'c', 'published_at' => '2026-03-01']);
+        $this->entry(['price' => 5, 'city' => 'samarkand'], ['title' => 'Черновик', 'slug' => 'd', 'status' => 'draft']);
+        $titles = fn ($query) => $query->get()->pluck('title')->implode('');
+
+        $this->assertSame('CBA', $titles(cms_entries('flat')));
+        $this->assertSame('BAC', $titles(cms_entries('flat')->orderBy('price')));
+        $this->assertSame('CA', $titles(cms_entries('flat')->where('city', 'Самарканд')));
+        $this->assertSame('CA', $titles(cms_entries('flat')->where('city', 'samarkand')));
+        $this->assertSame('B', $titles(cms_entries('flat')->where('city', '!=', 'samarkand')));
+        $this->assertSame('BA', $titles(cms_entries('flat')->where('price', '<', 101)));
+        $this->assertSame('A', $titles(cms_entries('flat')->where('ready', '>=', '2027-01-01')));
+        $this->assertSame('A', $titles(cms_entries('flat')->where('lift', true)));
+        $this->assertSame('CB', $titles(cms_entries('flat')->where('lift', false)));
+        $this->assertSame('A', $titles(cms_entries('flat')->where('parent', $house)));
+        $this->assertSame('CB', $titles(cms_entries('flat')->whereIn('price', [90, 1000])));
+        $this->assertSame('AB', $titles(cms_entries('flat')->orderBy('title')->limit(2)));
+        $this->assertSame('B', cms_entries('flat')->orderBy('price')->first()->title);
+        $this->assertSame(3, cms_entries('flat')->count());
+        $this->assertSame([2, 3], [cms_entries('flat')->paginate(2)->count(), cms_entries('flat')->paginate(2)->total()]);
+
+        // Поле без галочки, опечатка и неизвестный тип не роняют сайт.
+        $this->assertSame('', $titles(cms_entries('flat')->where('note', 'x')));
+        $this->assertSame('CBA', $titles(cms_entries('flat')->orderBy('typo')));
+        $this->assertSame('', $titles(cms_entries('unknown')->where('a', 1)));
+
+        // Галочку поставили позже: индекс строится по уже сохранённым записям.
+        $fields = $type->fields;
+        $fields[5]['filter'] = true;
+        $type->update(['fields' => $fields]);
+        $this->assertSame('A', $titles(cms_entries('flat')->where('note', 'x')));
+
+        Entry::query()->where('slug', 'a')->sole()->delete();
+        $this->assertSame(0, DB::table('content_entry_index')->where('field', 'note')->count());
+    }
+
+    public function test_images_of_a_list_are_loaded_with_one_query(): void
+    {
+        $this->type([['key' => 'photo', 'type' => 'image', 'label' => 'Фото']]);
+
+        foreach (range(1, 5) as $n) {
+            $this->entry(['photo' => $this->image("{$n}.png")->id], ['slug' => 'n'.$n]);
+        }
+
+        DB::enableQueryLog();
+        cms_entries('flat')->get()->each(fn (Entry $entry) => $this->assertNotNull($entry->field('photo')));
+        $this->assertCount(2, DB::getQueryLog());
+    }
+
+    public function test_repeater_and_filters_are_set_up_in_admin(): void
+    {
+        $this->actingAs($this->admin());
+        Livewire::test(CreateContentType::class)
+            ->fillForm(['title' => 'Квартиры', 'singular' => 'Квартира', 'key' => 'flat', 'slug' => 'flats', 'fields' => [
+                ['label' => 'Цена', 'type' => 'number', 'key' => 'price', 'filter' => true, 'settings' => []],
+                ['label' => 'Страница', 'type' => 'relation', 'key' => 'page', 'settings' => ['target' => 'page', 'multiple' => false]],
+                ['label' => 'Комнаты', 'type' => 'repeater', 'key' => 'rooms', 'settings' => ['fields' => [
+                    ['label' => 'Имя', 'type' => 'text', 'key' => 'name'], ['label' => 'Метраж', 'type' => 'number', 'key' => 'area', 'settings' => ['unit' => 'м²']],
+                ]]],
+            ]])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $type = ContentType::query()->sole();
+        $this->assertTrue($type->allFields()['price']->isIndexed());
+        $this->assertSame(['name', 'area'], array_column($type->allFields()['rooms']->setting('fields'), 'key'));
+
+        // Убираем вложенное поле в форме: оно скрывается, а не пропадает.
+        $page = Livewire::test(EditContentType::class, ['record' => $type->id]);
+        $fields = $page->get('data.fields');
+        $rooms = array_key_last($fields);
+        $nested = array_key_last($fields[$rooms]['settings']['fields']);
+        unset($fields[$rooms]['settings']['fields'][$nested]);
+        $page->set('data.fields', $fields)->call('save')->assertHasNoFormErrors();
+        $this->assertSame([null, true], array_map(fn (array $field) => $field['removed'] ?? null, $type->refresh()->allFields()['rooms']->setting('fields')));
+
+        $image = $this->image();
+        $target = Page::query()->create(['title' => 'Черновая', 'slug' => 'draft', 'status' => 'draft']);
+        $type->update(['fields' => [...$type->fields, ['key' => 'photo', 'type' => 'image', 'label' => 'Фото'], ['key' => 'plans', 'type' => 'images', 'label' => 'Планы']]]);
+        $this->openSections('flat');
+
+        EntryResource::withConfiguration('flat', function () use ($image, $target): void {
+            Livewire::test(CreateEntry::class)
+                ->fillForm(['title' => 'Новая', 'slug' => 'new', 'status' => 'published', 'data' => [
+                    'price' => 7, 'page' => $target->id, 'rooms' => [['name' => 'Зал']], 'photo' => $image->id, 'plans' => [$image->id],
+                ]])
+                ->call('create')
+                ->assertHasNoFormErrors();
+
+            $entry = Entry::query()->sole();
+            $this->assertSame('Зал', $entry->field('rooms')[0]['name']);
+            $this->assertSame($target->id, $entry->data['page']);
+            $this->assertNull($entry->field('page'));
+
+            Livewire::test(EditEntry::class, ['record' => $entry->id])->assertFormSet(['data.photo' => $image->id, 'data.page' => $target->id])->call('save')->assertHasNoFormErrors();
+            $this->assertEquals($entry->data, Entry::query()->sole()->data);
+
+            Livewire::test(ListEntries::class)->assertCanSeeTableRecords([$entry])->sortTable('field_price')->assertCanSeeTableRecords([$entry]);
+        });
+    }
+
+    public function test_site_works_when_the_module_is_off(): void
+    {
+        app()->offsetUnset('cms.entries');
+
+        $this->assertCount(0, cms_entries('flat')->where('price', '<', 5)->whereIn('a', [1])->orderBy('price')->limit(3)->get());
+        $this->assertNull(cms_entries('flat')->first());
+        $this->assertSame(0, cms_entries('flat')->paginate()->total());
     }
 }

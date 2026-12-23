@@ -25,7 +25,7 @@ class TextField extends FieldType
         return TextInput::make($name)->maxLength(self::MAX);
     }
 
-    public function clean(mixed $value, Field $field): mixed
+    public function clean(mixed $value, Field $field, mixed $old = null): mixed
     {
         $value = parent::clean($value, $field);
 
@@ -35,5 +35,10 @@ class TextField extends FieldType
     public function searchText(mixed $stored, Field $field): string
     {
         return is_string($stored) ? $stored : '';
+    }
+
+    public function indexColumn(): ?string
+    {
+        return 'v_string';
     }
 }

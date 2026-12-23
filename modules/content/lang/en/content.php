@@ -26,6 +26,10 @@ return [
         'date' => 'Date',
         'toggle' => 'Yes or no',
         'select' => 'List of options',
+        'image' => 'Picture',
+        'images' => 'Gallery',
+        'relation' => 'Link to another entry',
+        'repeater' => 'Repeating rows',
     ],
     'settings' => [
         'unit' => 'Unit',
@@ -38,6 +42,9 @@ return [
         'option' => 'Text',
         'option_value' => 'Key',
         'option_value_hint' => 'Leave it empty, and it is made from the text. Entries store the key, so the text can be corrected later.',
+        'target' => 'What to link to',
+        'multiple' => 'Several entries',
+        'row_fields' => 'Fields of a row',
     ],
     'types' => [
         'title' => 'Content types',
@@ -69,6 +76,8 @@ return [
         'key_hint' => 'Leave it empty, and it is made from the label.',
         'help' => 'Hint for the editor',
         'required' => 'Required',
+        'filter' => 'Use in filters',
+        'filter_hint' => 'For lists: “cheaper first”, “only this district”.',
     ],
     'entries' => [
         'title' => 'Title',
@@ -87,6 +96,15 @@ return [
         'duplicate' => 'Two fields have the same key: :key.',
         'kind' => 'unknown kind of field: :type.',
         'extra' => 'unknown settings: :keys.',
+        'nested' => 'a repeater cannot be inside a repeater.',
+    ],
+    'targets' => [
+        'page' => 'Pages',
+        'post' => 'Blog posts',
+    ],
+    'upload' => [
+        'action' => 'Upload',
+        'files' => 'Pictures',
     ],
     'icons' => [
         'home' => 'House',

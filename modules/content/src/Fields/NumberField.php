@@ -60,7 +60,7 @@ class NumberField extends FieldType
             ->suffix($field->setting('unit'));
     }
 
-    public function clean(mixed $value, Field $field): mixed
+    public function clean(mixed $value, Field $field, mixed $old = null): mixed
     {
         if (! is_numeric($value) || ! is_finite((float) $value)) {
             return null;
@@ -82,5 +82,10 @@ class NumberField extends FieldType
         $number = number_format((float) $value, (int) $field->setting('decimals', 0), app()->getLocale() === 'en' ? '.' : ',', app()->getLocale() === 'en' ? ',' : "\u{A0}");
 
         return e($number.($field->setting('unit') ? "\u{A0}".$field->setting('unit') : ''));
+    }
+
+    public function indexColumn(): ?string
+    {
+        return 'v_number';
     }
 }

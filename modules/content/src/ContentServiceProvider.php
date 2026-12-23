@@ -14,6 +14,8 @@ class ContentServiceProvider extends ModuleServiceProvider
     {
         $this->app->singleton(FieldTypes::class);
         $this->app->singleton(Types::class);
+        $this->app->scoped(MediaPool::class);
+        $this->app->instance('cms.entries', fn (string $type) => new EntryQuery(app(Types::class)->find($type)));
 
         // Здесь, а не в bootModule(): админка собирает свои разделы раньше, чем загружаются модули.
         $this->app->make(Hooks::class)->addFilter('admin.resources', fn (array $resources) => [

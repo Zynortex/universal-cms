@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Modules\Content\Field;
+use Modules\Content\MediaPool;
 use Modules\Content\Types;
 
 /**
@@ -55,7 +56,15 @@ class Entry extends Model
     /** Запись и всё, что из неё строится, сохраняются вместе. Событие "entry.saved" приходит уже после этого. */
     public function save(array $options = []): bool
     {
-        $saved = DB::transaction(fn () => parent::save($options));
+        $saved = DB::transaction(function () use ($options): bool {
+            $saved = parent::save($options);
+
+            if ($saved) {
+                $this->reindex();
+            }
+
+            return $saved;
+        });
 
         if ($saved) {
             app(Hooks::class)->fire('entry.saved', $this);
@@ -114,7 +123,7 @@ class Entry extends Model
 
         foreach ($this->contentType()?->activeFields() ?? [] as $key => $field) {
             $value = $this->field($key);
-            $html = $value === null || $value === [] ? '' : $field->kind()->render($value, $field);
+            $html = $value === null ? '' : $field->kind()->render($value, $field);
 
             if (trim($html) !== '') {
                 $rows[] = ['field' => $field, 'html' => $html];
@@ -122,6 +131,53 @@ class Entry extends Model
         }
 
         return $rows;
+    }
+
+    /** Строит индекс записи заново из её данных. */
+    public function reindex(): void
+    {
+        DB::table('content_entry_index')->where('entry_id', $this->getKey())->delete();
+        $rows = [];
+
+        foreach ($this->contentType()?->activeFields() ?? [] as $key => $field) {
+            if (! $field->isIndexed()) {
+                continue;
+            }
+
+            foreach ($field->kind()->indexValues($this->data[$key] ?? null, $field) as $value) {
+                $rows[] = [
+                    'entry_id' => $this->getKey(), 'type' => $this->type, 'field' => $key, 'v_string' => null, 'v_number' => null, 'v_date' => null,
+                    $field->kind()->indexColumn() => is_string($value) ? mb_substr($value, 0, 191) : $value,
+                ];
+            }
+        }
+
+        if ($rows) {
+            DB::table('content_entry_index')->insert($rows);
+        }
+    }
+
+    /**
+     * Загружает картинки списка записей одним запросом.
+     *
+     * @template T of iterable<Entry>
+     *
+     * @param  T  $entries
+     * @return T
+     */
+    public static function preload(iterable $entries): iterable
+    {
+        $ids = [];
+
+        foreach ($entries as $entry) {
+            foreach ($entry->contentType()?->activeFields() ?? [] as $key => $field) {
+                array_push($ids, ...$field->kind()->mediaIds($entry->data[$key] ?? null, $field));
+            }
+        }
+
+        app(MediaPool::class)->load($ids);
+
+        return $entries;
     }
 
     /** Чистит значения по описанию типа. Данные скрытых полей и полей выключенных модулей остаются как были. */
@@ -134,11 +190,12 @@ class Entry extends Model
         }
 
         $new = $this->data ?? [];
-        $data = array_diff_key((array) $this->getOriginal('data'), $type->activeFields());
+        $old = (array) $this->getOriginal('data');
+        $data = array_diff_key($old, $type->activeFields());
         $text = [];
 
         foreach ($type->activeFields() as $key => $field) {
-            $value = $field->kind()->clean($new[$key] ?? null, $field);
+            $value = $field->kind()->clean($new[$key] ?? null, $field, $old[$key] ?? null);
             $text[] = $field->kind()->searchText($value, $field);
 
             if ($value !== null) {

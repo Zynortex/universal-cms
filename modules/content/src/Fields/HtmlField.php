@@ -33,7 +33,7 @@ class HtmlField extends FieldType
             ->fileAttachmentsVisibility('public');
     }
 
-    public function clean(mixed $value, Field $field): mixed
+    public function clean(mixed $value, Field $field, mixed $old = null): mixed
     {
         $html = is_string($value) ? app(HtmlCleaner::class)->clean($value) : '';
 
