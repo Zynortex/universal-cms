@@ -163,6 +163,19 @@ with sync_playwright() as p:
         check('a post without a translation leads to the main language', blog.status == 302 and blog.headers['location'] == BASE + '/blog/first-news', blog.headers.get('location'))
         check('/en redirects to the address without a prefix', page.request.get(BASE + '/en/blog').url == BASE + '/blog')
 
+        # REST API
+        check('the API is off after installation', page.request.get(BASE + '/api/v1/pages').status == 404)
+        page.goto(BASE + '/admin/settings')
+        page.wait_for_load_state('networkidle')
+        page.get_by_label('Let other programs read the site').click()
+        submit(page)
+        page.get_by_text('Settings saved').first.wait_for()
+        answer = page.request.get(BASE + '/api/v1/pages')
+        check('the API lists pages', answer.status == 200 and answer.json()['data'][0]['url'] == BASE + '/about', answer.text()[:300])
+        check('it sets no cookies', 'set-cookie' not in answer.headers)
+        check('and knows languages', page.request.get(BASE + '/api/v1/pages/biz-haqimizda?lang=uz').json()['data']['title'] == 'Biz haqimizda')
+        check('it is read-only', page.request.delete(BASE + '/api/v1/pages/about').status == 405)
+
         # Ready pages for guests
         page.goto(BASE + '/admin/settings')
         page.wait_for_load_state('networkidle')

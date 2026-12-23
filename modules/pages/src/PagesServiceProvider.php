@@ -2,6 +2,7 @@
 
 namespace Modules\Pages;
 
+use App\Cms\Api\ApiResource;
 use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
@@ -16,6 +17,12 @@ class PagesServiceProvider extends ModuleServiceProvider
     {
         // Страницы отвечают на любые адреса, которые не заняли другие модули.
         $hooks->addFilter('front.resolve', fn ($response, string $path) => $response ?? PageController::resolve($path), 100);
+
+        $hooks->addFilter('api.resources', fn (array $resources) => $resources + ['pages' => new ApiResource(
+            fn () => Page::query()->published()->orderBy('id'),
+            fn (Page $page, bool $full) => ['id' => $page->id, 'title' => $page->title, 'slug' => $page->slug, 'url' => $page->url(), 'updated_at' => $page->updated_at?->toIso8601String()]
+                + ($full ? ['body' => (string) $page->body, 'meta_title' => $page->meta_title, 'meta_description' => $page->meta_description] : []),
+        )]);
 
         $hooks->addFilter('sitemap.urls', fn (array $urls) => [
             ...$urls,

@@ -56,6 +56,8 @@ A link to a draft, to an entry with a future date or to a deleted entry gives no
 
 ## Several languages
 
+**Give the entries through the API** opens the published entries of the type in the [REST API](api.md). The switch is not a part of an exported file: every site decides for itself.
+
 Texts of an entry, the name of the type, its labels, options and units are translated on the **Translations** pages, see [A site in several languages](languages.md). Numbers, pictures and links are the same in every language. Filters and sorting by a text field use the text of the main language.
 
 Changing the kind of a field changes its translations too. An exported type has no translations.

@@ -140,6 +140,10 @@ class ContentTypeResource extends Resource
                         ->helperText(__('content::content.types.has_archive_hint'))
                         ->inline(false)
                         ->default(true),
+                    Toggle::make('in_api')
+                        ->label(__('content::content.types.in_api'))
+                        ->helperText(__('content::content.types.in_api_hint'))
+                        ->inline(false),
                 ]),
                 Section::make(__('content::content.fields.title'))
                     ->description(__('content::content.fields.hint'))

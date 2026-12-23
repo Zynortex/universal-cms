@@ -100,4 +100,9 @@ class DateField extends FieldType
     {
         return (string) $this->parse($stored)?->format($field->setting('time') ? 'd.m.Y H:i' : 'd.m.Y');
     }
+
+    public function forApi(mixed $stored, Field $field): mixed
+    {
+        return $this->parse($stored)?->format($field->setting('time') ? 'Y-m-d\TH:i:s' : 'Y-m-d');
+    }
 }

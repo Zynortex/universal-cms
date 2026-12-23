@@ -1,6 +1,7 @@
 <?php
 
 use App\Cms\Alternates;
+use App\Cms\Api\ApiError;
 use App\Cms\Install\Installer;
 use App\Http\Middleware\AnswerBeforeDeferredWork;
 use App\Http\Middleware\CachePages;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\TrustProxies as BaseTrustProxies;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 // Первый запуск на хостинге: создаём .env из шаблона с новым ключом, чтобы открылся мастер установки.
@@ -40,6 +42,10 @@ return Application::configure(basePath: $basePath)
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(fn (MethodNotAllowedHttpException $e, Request $request) => $request->is('api/v1', 'api/v1/*')
+            ? ApiError::response(405, 'read_only', 'This API is read-only: use GET.', ['Allow' => 'GET, HEAD'])
+            : null);
 
         // Страница 404 сайта рисуется темой.
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {

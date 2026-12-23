@@ -148,4 +148,15 @@ class ImagesField extends FieldType
 
         return implode("\n", array_map(fn (int $id) => $names[$id] ?? '#'.$id, self::ids($stored)));
     }
+
+    public function forApi(mixed $stored, Field $field): mixed
+    {
+        return app(MediaPool::class)->images(self::ids($stored))->map(self::imageForApi(...))->all();
+    }
+
+    /** @return array<string, mixed> */
+    protected static function imageForApi(Media $media): array
+    {
+        return ['url' => url($media->url()), 'alt' => (string) $media->alt];
+    }
 }

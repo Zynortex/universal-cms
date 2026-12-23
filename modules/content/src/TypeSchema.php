@@ -40,11 +40,11 @@ class TypeSchema
      * Проверяет описание и приводит его к виду, в котором оно хранится.
      *
      * @param  array<string, mixed>  $data
-     * @return array{key: string, slug: string, title: string, singular: string, icon: string, has_archive: bool, per_page: int, home_count: int, fields: array<int, array<string, mixed>>}
+     * @return array{key: string, slug: string, title: string, singular: string, icon: string, has_archive: bool, per_page: int, home_count: int, in_api: bool, fields: array<int, array<string, mixed>>}
      */
     public function check(array $data): array
     {
-        $this->onlyKeys($data, ['key', 'slug', 'title', 'singular', 'icon', 'has_archive', 'per_page', 'home_count', 'fields'], __('content::content.type'));
+        $this->onlyKeys($data, ['key', 'slug', 'title', 'singular', 'icon', 'has_archive', 'per_page', 'home_count', 'in_api', 'fields'], __('content::content.type'));
 
         $clean = $this->validate($data, [
             'key' => ['required', 'string', 'max:50', 'regex:'.self::KEY],
@@ -55,6 +55,7 @@ class TypeSchema
             'has_archive' => ['nullable', 'boolean'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
             'home_count' => ['nullable', 'integer', 'between:0,12'],
+            'in_api' => ['nullable', 'boolean'],
             'fields' => ['present', 'array', 'list', 'max:'.self::MAX_FIELDS],
             'fields.*' => ['array'],
         ], __('content::content.type'));
@@ -68,6 +69,7 @@ class TypeSchema
             'has_archive' => (bool) ($clean['has_archive'] ?? true),
             'per_page' => (int) ($clean['per_page'] ?? 12),
             'home_count' => (int) ($clean['home_count'] ?? 0),
+            'in_api' => (bool) ($clean['in_api'] ?? false),
             'fields' => $this->fields($data['fields']),
         ];
     }

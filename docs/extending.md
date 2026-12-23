@@ -130,6 +130,7 @@ Use **System → Modules** or `php artisan cms:module {list|enable|disable|unins
 | `site.alternates` | filter | addresses of the open page in other languages, language => address: `fn (array $urls, Request $request) => $urls` |
 | `entry.saving`, `entry.saved`, `entry.deleted` | events | react to entries of content types: `fn (Entry $entry) => ...`. `entry.saved` comes after everything is written to the database |
 | `content.changed` | event | something visitors see has changed: `fn (?Model $model) => ...`. It fires by itself for every saved or deleted model. After direct queries to the database fire it yourself: `app(Hooks::class)->fire('content.changed', null)` |
+| `api.resources` | filter | add a section to the [REST API](api.md#for-developers) |
 | `page_cache.skip` | filter | do not use ready pages for this request: `fn (bool $skip, Request $request) => $skip \|\| ...` |
 | `page_cache.until` | filter | when the site changes by itself, for example a post dated in the future appears: `fn (?CarbonInterface $until) => PageCache::earliest($until, Product::query()->where('status', 'published'))` |
 | `admin.settings.fields` | filter | add fields to the settings page |

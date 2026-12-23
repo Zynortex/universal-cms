@@ -125,4 +125,12 @@ class RelationField extends FieldType
 
         return implode("\n", array_map(fn (int $id) => $titles[$id] ?? '#'.$id, $ids));
     }
+
+    public function forApi(mixed $stored, Field $field): mixed
+    {
+        $found = app(RelationTargets::class)->resolve((string) $field->setting('target'), ImagesField::ids($stored))
+            ->map(fn (Model $model) => ['id' => $model->getKey(), 'title' => $model->title, 'slug' => $model->slug, 'url' => $model->url()])->all();
+
+        return $field->setting('multiple') ? $found : $found[0] ?? null;
+    }
 }

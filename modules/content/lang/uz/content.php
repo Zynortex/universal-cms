@@ -63,6 +63,8 @@ return [
         'per_page' => 'Sahifadagi yozuvlar soni',
         'has_archive' => 'Yozuvlar ro‘yxatini saytda ko‘rsatish',
         'has_archive_hint' => 'O‘chirilsa, faqat yozuvlarning o‘zi ochiladi.',
+        'in_api' => 'Yozuvlarni API orqali berish',
+        'in_api_hint' => 'Sayt sozlamalarida API yoqilganda ishlaydi. Faqat nashr qilingan yozuvlar beriladi.',
         'entries' => 'Yozuvlar',
         'open' => 'Saytda ochish',
         'has_entries' => 'Bu turda yozuvlar bor: :count. Avval ularni o‘chiring.',
