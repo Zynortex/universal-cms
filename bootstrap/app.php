@@ -1,7 +1,9 @@
 <?php
 
+use App\Cms\Alternates;
 use App\Cms\Install\Installer;
 use App\Http\Middleware\AnswerBeforeDeferredWork;
+use App\Http\Middleware\DetectLanguage;
 use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\TrustProxies;
 use Illuminate\Foundation\Application;
@@ -28,7 +30,7 @@ return Application::configure(basePath: $basePath)
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Первым: он смотрит на ответ, который уже прошёл через всех остальных.
-        $middleware->prepend(AnswerBeforeDeferredWork::class);
+        $middleware->prepend([AnswerBeforeDeferredWork::class, DetectLanguage::class]);
         $middleware->replace(BaseTrustProxies::class, TrustProxies::class);
         $middleware->web(append: [EnsureInstalled::class]);
     })
@@ -40,6 +42,8 @@ return Application::configure(basePath: $basePath)
         // Страница 404 сайта рисуется темой.
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {
             if (Installer::isInstalled() && ! $request->expectsJson() && ! $request->is('admin', 'admin/*')) {
+                app(Alternates::class)->set([]);
+
                 return response()->view('theme::404', [], 404);
             }
         });

@@ -38,7 +38,7 @@ return [
         'site_description' => 'Site description',
         'site_description_hint' => 'Used in the description meta tag on pages that have no description of their own.',
         'locale' => 'Language',
-        'locale_hint' => 'The language of the site and the admin panel. Pages and posts are not translated.',
+        'locale_hint' => 'The language of the admin panel and of the pages without a prefix.',
         'appearance' => 'Appearance',
         'theme' => 'Theme',
         'proxy' => 'Proxy',

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Cms\Alternates;
 use App\Cms\Content\HtmlCleaner;
 use App\Cms\Hooks;
 use App\Cms\Locales;
@@ -23,6 +24,7 @@ use Filament\Forms\Components\RichEditor\TipTapExtensions\CustomBlockExtension;
 use Filament\Navigation\NavigationManager;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -34,6 +36,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton(HtmlCleaner::class);
         $this->app->singleton(Settings::class);
         $this->app->singleton(Locales::class);
+        $this->app->scoped(Alternates::class);
         $this->app->singleton(MailSettings::class);
         $this->app->singleton(Permissions::class);
 
@@ -70,6 +73,9 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->make(Locales::class)->apply();
 
         $this->app->make(MailSettings::class)->apply();
+
+        // url() и route() ведут на страницы того же языка, что и открытая.
+        URL::formatPathUsing(fn (string $path) => $this->app->make(Locales::class)->path($path));
 
         RichEditor::configureUsing(fn (RichEditor $editor) => $editor
             ->customBlocks([VideoBlock::class])
