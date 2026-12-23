@@ -7,8 +7,8 @@ A small modular CMS for ordinary PHP hosting: a compact core, everything else is
 ![Admin dashboard](docs/screenshots/admin-dashboard.png)
 
 - **Core:** users, roles and permissions, modules, themes, menus, media, settings, sitemap, web installer.
-- **Bundled modules:** Pages (any page can be the home page) and Blog (categories, scheduled posts, RSS). Optional: Forms, SEO, Search and Gallery. See [Bundled modules](docs/modules.md).
-- **Default theme:** plain CSS, no JavaScript, no build step.
+- **Bundled modules:** Pages (any page can be the home page) and Blog (categories, scheduled posts, RSS). Optional: Forms, SEO, Search and Gallery. See [Bundled modules and themes](docs/modules.md).
+- **Themes:** Default, Landing (one page for a small business) and Corporate (services, about, news, contacts). Plain CSS, no build step; the texts and pictures of a theme are edited in the site settings.
 - **Interface languages:** English, Russian and Uzbek.
 
 > The project is young (version 0.x). The module API may still change before 1.0.
@@ -22,6 +22,11 @@ A small modular CMS for ordinary PHP hosting: a compact core, everything else is
 | Modules | Post editor |
 |---|---|
 | ![Module list](docs/screenshots/admin-modules.png) | ![Post editor](docs/screenshots/admin-post-editor.png) |
+
+| Landing theme | Corporate theme |
+|---|---|
+| ![Landing theme](docs/screenshots/theme-landing.png) | ![Corporate theme](docs/screenshots/theme-corporate.png) |
+| ![Landing theme, dark, on a phone](docs/screenshots/theme-landing-dark-mobile.png) | ![Corporate theme, dark, on a phone](docs/screenshots/theme-corporate-dark-mobile.png) |
 
 ## Quick start
 
@@ -64,7 +69,7 @@ On a VPS you can fill in `DB_*` in `.env` and run `php artisan cms:install` inst
 | Adding extensions | Zip in the admin panel | Directory or zip in the admin panel | Package upload in the admin panel | Composer |
 | Content types without code | Not yet, [planned](#roadmap) | Registered in code | Custom fields for articles, users and contacts | Collections and blueprints in the control panel |
 | Multilingual content | Not yet, [planned](#roadmap) | Not in the core, through plugins | In the core | In Pro |
-| Extensions available | Two bundled modules | Public plugin directory | Public extension directory | Addon marketplace |
+| Extensions available | Six bundled modules, three themes | Public plugin directory | Public extension directory | Addon marketplace |
 
 Checked in December 2026 against the official documentation: [WordPress requirements](https://wordpress.org/about/requirements/), [license](https://wordpress.org/about/license/), [plugins](https://wordpress.org/documentation/article/manage-plugins/), [post types](https://developer.wordpress.org/plugins/post-types/registering-custom-post-types/) and [languages](https://developer.wordpress.org/advanced-administration/wordpress/multilingual/); [Joomla requirements](https://manual.joomla.org/docs/get-started/technical-requirements/), [license](https://tm.joomla.org/joomla-license-faq.html), [features](https://www.joomla.org/core-features.html) and [package installer](https://github.com/joomla/joomla-cms/tree/HEAD/plugins/installer/packageinstaller); [Statamic requirements](https://statamic.dev/requirements), [licensing](https://statamic.dev/licensing), [pricing](https://statamic.com/pricing), [storage](https://statamic.dev/tips/storing-content-in-a-database) and [addons](https://statamic.dev/addons).
 
@@ -150,7 +155,7 @@ Migrations, admin sections, permissions, translations, themes and the full list 
 - Multilingual content
 - Revisions and draft changes
 - Visual block-based page editor
-- Forms, SEO, Gallery and Search modules, then a frozen module API v1
+- A frozen module API v1
 
 ## Contributing
 

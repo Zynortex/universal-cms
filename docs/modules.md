@@ -1,4 +1,4 @@
-# Bundled modules
+# Bundled modules and themes
 
 Pages and Blog are enabled by the installer. The others are switched on in **System → Modules**. All of them can also be installed from a zip: `scripts/build-modules.sh` packs each one into `build/modules/`.
 
@@ -49,3 +49,13 @@ Photo albums: **Content → Gallery**.
 - The copies are in `public/uploads/gallery-previews`. The folder can be deleted at any time: the copies are made again.
 
 Permission: `gallery.manage`. The templates are `gallery::photos`, `gallery::show`, `gallery::index`; any rule of a theme overrides the built-in styles.
+
+## Themes
+
+Choose a theme in **Site → Settings** and save: the page then shows the fields of that theme. A section without content is not printed. Each theme remembers its own texts, so you can switch back and forth.
+
+- **Landing**: one page for a small business. The first screen, up to three benefits, works (an album), facts and reviews, contacts with a form. The header has only the logo and one button; the links of the main menu move to the footer. Add only real reviews, with the permission of their authors.
+- **Corporate**: a list of services, about the company, latest posts, contacts with a form, a menu with submenus and the search box.
+- **Default**: a plain blog with pages.
+
+To show a form or an album, put its shortcode into the **Block** field: `[form contact]`, `[gallery works]`. Landing and Corporate follow the light or dark mode of the visitor's device.

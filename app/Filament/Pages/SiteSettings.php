@@ -7,6 +7,7 @@ use App\Cms\Locales;
 use App\Cms\Mail\MailSettings;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
+use App\Cms\Themes\ThemeSettings;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -88,6 +89,7 @@ class SiteSettings extends Page
                             ->all())
                         ->required(),
                 ]),
+            ...app(ThemeSettings::class)->components(),
         ];
 
         return $schema
@@ -112,15 +114,15 @@ class SiteSettings extends Page
     public function save(): void
     {
         $locales = app(Locales::class);
-        $previous = $locales->current();
+        $previous = [$locales->current(), app(ThemeManager::class)->active()];
 
         app(Settings::class)->set($this->form->getState());
         $locales->apply();
 
         Notification::make()->title(__('admin.settings.saved'))->success()->send();
 
-        // Меню и подписи страницы уже выведены на прежнем языке, поэтому открываем её заново.
-        if ($locales->current() !== $previous) {
+        // Подписи страницы уже выведены на прежнем языке, а поля принадлежат прежней теме, поэтому открываем её заново.
+        if ([$locales->current(), app(ThemeManager::class)->active()] !== $previous) {
             $this->redirect(static::getUrl());
         }
     }

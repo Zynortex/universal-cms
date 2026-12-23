@@ -10,6 +10,7 @@ use App\Cms\Modules\ModuleManager;
 use App\Cms\Permissions;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
+use App\Cms\Themes\ThemeSettings;
 use App\Cms\UploadLimit;
 use App\Filament\AdminNavigation;
 use App\Filament\Editor\VideoBlock;
@@ -42,6 +43,7 @@ class CmsServiceProvider extends ServiceProvider
             config('cms.modules_path'),
         ));
 
+        $this->app->singleton(ThemeSettings::class);
         $this->app->singleton(ThemeManager::class, fn ($app) => new ThemeManager(
             $app->make(Settings::class),
             config('cms.themes_path'),

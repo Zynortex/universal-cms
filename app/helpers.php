@@ -5,6 +5,7 @@ use App\Cms\Hooks;
 use App\Cms\Settings;
 use App\Cms\Subfolder;
 use App\Cms\Themes\ThemeManager;
+use App\Cms\Themes\ThemeSettings;
 use App\Models\Menu;
 
 if (! function_exists('cms_setting')) {
@@ -41,5 +42,13 @@ if (! function_exists('theme_asset')) {
     function theme_asset(string $file): string
     {
         return app(ThemeManager::class)->assetUrl($file);
+    }
+}
+
+if (! function_exists('theme_setting')) {
+    /** Значение поля из раздела "settings" файла theme.json активной темы: текст, адрес картинки, ссылка, блок или список. */
+    function theme_setting(string $name): mixed
+    {
+        return app(ThemeSettings::class)->get($name);
     }
 }

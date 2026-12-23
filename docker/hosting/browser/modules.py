@@ -154,6 +154,16 @@ with sync_playwright() as p:
             page.screenshot(path=f'/build/hosting-module-{name}.png')
             check(f'{name}: the scenario runs to the end', False, f'{page.url}: {str(e)[:400]}')
 
+    for theme in ('landing', 'corporate', 'default'):
+        page.goto(BASE + '/admin/settings')
+        page.wait_for_load_state('networkidle')
+        page.locator('select[id="form.theme"]').select_option(theme)
+        submit(page)
+        page.get_by_text('Settings saved').first.wait_for()
+        page.goto(BASE + '/')
+        loaded = page.evaluate("[...document.styleSheets].some(s => s.href.includes('/theme-assets/%s/') && s.cssRules.length > 20)" % theme)
+        check(f'theme {theme}: chosen in the settings, the home page is styled', loaded and page.locator('h1').count() == 1)
+
     status = report(BASE)
     browser.close()
 
