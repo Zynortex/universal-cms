@@ -29,7 +29,7 @@ class LocaleTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected array $modules = ['pages', 'blog', 'forms'];
+    protected array $modules = ['pages', 'blog', 'forms', 'seo'];
 
     protected function switchTo(string $locale): void
     {
@@ -105,7 +105,7 @@ class LocaleTest extends TestCase
             // Названия языков в настройках и роль из теста всегда на своём языке.
             $html = str_replace(['Русский', 'Тестовая роль'], '', html_entity_decode(json_decode('"'.addcslashes($html, "\"\\\n\r\t/").'"') ?? $html));
 
-            $this->assertDoesNotMatchRegularExpression('/\b(admin|install|modules|permissions|blog::blog|pages::pages|forms::forms)\.[a-z_]+\.[a-z_]+(?=[<"\s])/', strip_tags($html), "Ключ без перевода: {$url}");
+            $this->assertDoesNotMatchRegularExpression('/\b(admin|install|modules|permissions|blog::blog|pages::pages|forms::forms|seo::seo)\.[a-z_]+\.[a-z_]+(?=[<"\s])/', strip_tags($html), "Ключ без перевода: {$url}");
 
             if ($locale !== 'ru') {
                 preg_match_all('/[^<>"]*[А-Яа-яЁё][^<>"]*/u', $html, $found);

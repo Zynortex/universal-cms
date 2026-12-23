@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\InstallController;
+use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\ThemeAssetController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,7 @@ Route::get('theme-assets/{theme}/{path}', ThemeAssetController::class)
     ->name('theme.asset');
 
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('robots.txt', RobotsController::class)->name('robots');
 
 // Маршрут для всех остальных адресов (FrontController) регистрируется в CmsServiceProvider
 // после маршрутов модулей, чтобы не перехватывать их адреса.

@@ -2,6 +2,10 @@
 
 @section('title', $post->meta_title ?: $post->title)
 @section('meta_description', (string) ($post->meta_description ?: $post->excerpt))
+@section('canonical', $post->url())
+@section('meta_type', 'article')
+@section('meta_image', (string) $post->coverUrl())
+@section('meta_published', $post->published_at->toAtomString())
 
 @section('content')
     <article class="content">

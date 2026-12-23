@@ -7,7 +7,7 @@ A small modular CMS for ordinary PHP hosting: a compact core, everything else is
 ![Admin dashboard](docs/screenshots/admin-dashboard.png)
 
 - **Core:** users, roles and permissions, modules, themes, menus, media, settings, sitemap, web installer.
-- **Bundled modules:** Pages (any page can be the home page) and Blog (categories, scheduled posts, RSS). Optional: Forms. See [Bundled modules](docs/modules.md).
+- **Bundled modules:** Pages (any page can be the home page) and Blog (categories, scheduled posts, RSS). Optional: Forms and SEO. See [Bundled modules](docs/modules.md).
 - **Default theme:** plain CSS, no JavaScript, no build step.
 - **Interface languages:** English, Russian and Uzbek.
 

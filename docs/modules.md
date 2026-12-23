@@ -16,3 +16,14 @@ Contact and request forms without code: **Content → Forms**.
 Permissions: `forms.manage` for the forms, `forms.submissions` for the submissions and the export.
 
 The template is `forms::form`; a theme can replace it with `views/modules/forms/form.blade.php` or style the `cms-form*` classes.
+
+## SEO
+
+**Site → SEO** and **Site → Redirects**.
+
+- **Links in social networks:** every page gets Open Graph and Twitter card tags. A post uses its cover, title and description; other pages use the default image from the settings.
+- **Canonical address:** each page names its main address, so advertising tags in a link do not create duplicates in search engines.
+- **robots.txt** is edited in the admin panel. If the site was updated from a version before 0.1.2, the old `public/robots.txt` file is still there and the web server returns it instead. The page shows a warning and a button that deletes the file.
+- **Redirects** answer 301 on an old address and count the visits. An old address may include parameters (`/index.php?id=5`), so links from a previous site keep working. Without them, the parameters of the visitor are passed on. Loops and redirects from the admin panel are refused.
+
+Permission: `seo.manage`.
