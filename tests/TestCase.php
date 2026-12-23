@@ -5,10 +5,33 @@ namespace Tests;
 use App\Cms\Settings;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** @var array<int, string> модули, включённые в тесте */
+    protected array $modules = ['pages', 'blog'];
+
+    /** @var array<int, string>|null модули, с таблицами которых создана тестовая база */
+    private static ?array $migratedModules = null;
+
+    public function createApplication(): Application
+    {
+        $_ENV['CMS_MODULES'] = $_SERVER['CMS_MODULES'] = implode(',', $this->modules);
+        putenv('CMS_MODULES='.$_ENV['CMS_MODULES']);
+
+        // У другого набора модулей другие таблицы, поэтому RefreshDatabase должен создать базу заново.
+        if (self::$migratedModules !== null && self::$migratedModules !== $this->modules) {
+            RefreshDatabaseState::$migrated = false;
+        }
+
+        self::$migratedModules = $this->modules;
+
+        return parent::createApplication();
+    }
+
     /** Пользователь с ролью, у которой есть только перечисленные права. */
     protected function userWithPermissions(array $permissions): User
     {

@@ -4,29 +4,15 @@ python scenario.py <site address> <database name>
 """
 import io
 import re
-import struct
 import sys
 import time
 import zipfile
-import zlib
 
 from playwright.sync_api import sync_playwright
 
+from common import EMAIL, PASSWORD, check, install_zip, module_row, picture, press, report, sign_in, submit, upload, watch
+
 BASE, DATABASE = sys.argv[1].rstrip('/'), sys.argv[2]
-EMAIL, PASSWORD = 'owner@example.test', 'local-test-password'
-failures, problems = [], []
-
-
-def check(name, passed, detail=''):
-    print(('ok    ' if passed else 'FAIL  ') + name + ('' if passed else f'  {detail}'), flush=True)
-    if not passed:
-        failures.append(name)
-
-
-def picture(width=640, height=360):
-    rows = b''.join(b'\0' + bytes(v for x in range(width) for v in (40, 90 + x % 120, 160)) for _ in range(height))
-    chunk = lambda kind, data: struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
-    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b'')
 
 
 def module_zip():
@@ -37,26 +23,6 @@ def module_zip():
         z.writestr('hello/src/HelloServiceProvider.php', '<?php\n\nnamespace Modules\\Hello;\n\nclass HelloServiceProvider extends \\App\\Cms\\Modules\\ModuleServiceProvider {}\n')
         z.writestr('hello/routes/web.php', "<?php\n\nIlluminate\\Support\\Facades\\Route::get('hello', fn () => 'Hello from a module');\n")
     return data.getvalue()
-
-
-def watch(page):
-    page.set_default_timeout(20000)
-    page.on('pageerror', lambda e: problems.append(f'script error on {page.url}: {e}'))
-    page.on('response', lambda r: problems.append(f'{r.status} {r.request.method} {r.url}') if r.status >= 400 else None)
-    page.on('requestfailed', lambda r: problems.append(f'failed {r.url} {r.failure}') if 'ERR_ABORTED' not in str(r.failure) else None)
-    return page
-
-
-def submit(page):
-    page.evaluate("document.querySelector('form#form, form[wire\\\\:submit]').requestSubmit()")
-
-
-def upload(page, name, data, mime, scope=''):
-    field = f'{scope} .filepond--root input[type=file]'.strip()
-    page.wait_for_selector(field, state='attached')
-    page.wait_for_timeout(500)
-    page.set_input_files(field, {'name': name, 'mimeType': mime, 'buffer': data})
-    page.wait_for_selector(f'{scope} .filepond--item[data-filepond-item-state=processing-complete]'.strip())
 
 
 with sync_playwright() as p:
@@ -78,12 +44,7 @@ with sync_playwright() as p:
 
         # A new visitor signs in
         page = watch(browser.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US').new_page())
-        page.goto(BASE + '/admin')
-        page.fill('input[type=email]', EMAIL)
-        page.fill('input[type=password]', PASSWORD)
-        page.click('button[type=submit]')
-        page.wait_for_url(BASE + '/admin')
-        page.wait_for_load_state('networkidle')
+        sign_in(page, BASE)
         check('the owner signs in', page.get_by_text('Welcome').count() > 0)
 
         # A post with a cover
@@ -122,22 +83,10 @@ with sync_playwright() as p:
         check('a file over the hosting limit is refused with a reason', 'too large' in text and page.get_by_text('Up to 2 MB').count() == 1, text)
 
         # A module from a zip
-        page.goto(BASE + '/admin/modules')
-        page.get_by_role('button', name='Install from zip').click()
-        upload(page, 'hello.zip', module_zip(), 'application/zip', '.fi-modal')
-        page.locator('.fi-modal button[type=submit]').last.click()
-        page.get_by_text('Module installed').wait_for()
-        row = page.locator('tr', has_text='A greeting page')
-        row.get_by_role('button', name='Enable').click()
-        page.get_by_text('Module enabled').wait_for()
+        install_zip(page, BASE, 'hello.zip', module_zip())
+        press(page, module_row(page, BASE, 'A greeting page'), 'Enable', 'Module enabled')
         check('a module from a zip works', page.request.get(BASE + '/hello').text() == 'Hello from a module')
-        page.goto(BASE + '/admin/modules')
-        page.locator('tr', has_text='A greeting page').get_by_role('button', name='Disable').click()
-        confirm = page.locator('.fi-modal button', has_text=re.compile('Confirm|Disable'))
-        page.wait_for_timeout(700)
-        if confirm.count() and confirm.last.is_visible():
-            confirm.last.click()
-        page.get_by_text('Module disabled').wait_for()
+        press(page, module_row(page, BASE, 'A greeting page'), 'Disable', 'Module disabled')
         check('a disabled module stops answering', page.request.get(BASE + '/hello').status == 404)
 
         # The site itself
@@ -157,8 +106,7 @@ with sync_playwright() as p:
     except Exception as e:
         page.screenshot(path=f'/build/hosting-{DATABASE}.png')
         check('the scenario runs to the end', False, f'{page.url}: {str(e)[:500]}')
-    check('no errors in the browser', not problems, '\n        '.join([''] + problems[:15]))
+    status = report(BASE)
     browser.close()
 
-print(f'{BASE}: ' + ('all passed' if not failures else f'{len(failures)} failed'))
-sys.exit(bool(failures))
+sys.exit(status)

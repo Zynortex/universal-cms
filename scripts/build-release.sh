@@ -8,7 +8,7 @@ VERSION="$(grep -oP "'version' => '\K[^']+" "$ROOT/config/cms.php")"
 BUILD="$ROOT/build/universal-cms"
 ZIP="$ROOT/build/universal-cms-$VERSION.zip"
 
-rm -rf "$ROOT/build"
+rm -rf "$BUILD" "$ZIP"
 mkdir -p "$BUILD"
 
 tar -C "$ROOT" -cf - \
