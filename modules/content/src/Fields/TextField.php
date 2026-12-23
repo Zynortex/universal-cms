@@ -41,4 +41,17 @@ class TextField extends FieldType
     {
         return 'v_string';
     }
+
+    public function convertsFrom(): array
+    {
+        return ['textarea', 'number', 'date', 'select'];
+    }
+
+    public function convertFrom(mixed $stored, Field $from, Field $to): mixed
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $from->kind()->toText($stored, $from)));
+
+        // Обрезать молча нельзя.
+        return $text === '' || mb_strlen($text) > self::MAX ? null : $text;
+    }
 }

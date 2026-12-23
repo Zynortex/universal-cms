@@ -32,9 +32,48 @@ A link to a draft, to an entry with a future date or to a deleted entry gives no
 
 - **A new field** is empty in the existing entries.
 - **The label, the hint and the order** can be changed at any time.
-- **The key and the kind of a saved field** do not change: templates and data rely on them.
-- **A removed field** disappears from the forms and the site, but its data stays in the entries.
+- **The key** of a saved field does not change: templates and data rely on it.
+- **A removed field** disappears from the forms, the site and the search, but its data stays in the entries. **Fields and data → Return a hidden field** brings it back, **Delete the data of a hidden field** removes it for good and first shows how many entries have data in it. The key of a hidden field cannot be given to a field of another kind.
+- **The kind** is changed with **Fields and data → Change the kind of a field**, and only where values can be carried over:
+
+| From | To |
+|---|---|
+| Text, multi-line text | each other, formatted text |
+| Text | number, date, list of options |
+| Number, date, list of options | text, multi-line text |
+| List of options | number |
+| Number | list of options |
+| Picture | gallery and back |
+
+  Before the change the window shows how many values will be carried over and examples of the ones that will not: "by agreement" is not a number. Those values are not lost, they move to a hidden field.
+- **Many entries** are updated in portions. The page shows the progress; if it is closed, the work goes on when the page is opened again or with the next run of [cron](hosting.md). The site already reads all entries in the new kind, only filters by this field may miss entries that are still waiting.
 - A type that has entries cannot be deleted.
+
+## Move a type to another site
+
+**Fields and data → Export to a file** saves the description of the type, without entries, in a JSON file. **Import** on the list of types reads it. Before anything is saved, the window shows what will change:
+
+- if the site has no type with this key, the type is created;
+- if it has one, its address stays, fields from the file are added or changed, and the fields that are not in the file stay as they are. A field of another kind under the same key is refused.
+
+```json
+{
+    "format": "universal-cms/content-type",
+    "version": 1,
+    "key": "apartments",
+    "slug": "apartments",
+    "title": "Apartments",
+    "singular": "Apartment",
+    "fields": [
+        { "key": "price", "type": "number", "label": "Price", "required": true, "filter": true, "settings": { "unit": "USD" } },
+        { "key": "about", "type": "html", "label": "About" }
+    ]
+}
+```
+
+The file goes through the same strict check as the form: a kind of field is one of the registered keys (never a class name), unknown settings are refused, the size is limited to 256 KB and 100 fields.
+
+A module can bring types with it: put such files into `modules/<name>/content-types/`. They are added when the module is enabled. A new version of the module adds new fields and options, and leaves everything the owner has renamed, hidden or added. While the module is enabled, its types cannot be deleted.
 
 ## Templates
 
@@ -106,4 +145,4 @@ class ColorField extends FieldType
 }
 ```
 
-`value()` prepares the value for templates, `render()` prints it in the built-in template and must return escaped HTML, `searchText()` gives the text for the site search, `indexColumn()` (`v_string`, `v_number` or `v_date`) lets the owner filter by the field, `settingsRules()` and `settingsForm()` describe the settings of the field. The database keeps only the key `color`. While the module is disabled, the field is hidden and its data is kept.
+`value()` prepares the value for templates, `render()` prints it in the built-in template and must return escaped HTML, `searchText()` gives the text for the site search, `indexColumn()` (`v_string`, `v_number` or `v_date`) lets the owner filter by the field, `settingsRules()` and `settingsForm()` describe the settings of the field, `convertsFrom()` and `convertFrom()` say which kinds can be turned into this one. The database keeps only the key `color`. While the module is disabled, the field is hidden and its data is kept.

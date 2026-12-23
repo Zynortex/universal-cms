@@ -55,4 +55,16 @@ class HtmlField extends FieldType
     {
         return is_string($stored) ? SearchQuery::plain($stored) : '';
     }
+
+    public function convertsFrom(): array
+    {
+        return ['text', 'textarea'];
+    }
+
+    public function convertFrom(mixed $stored, Field $from, Field $to): mixed
+    {
+        $paragraphs = preg_split('/\R{2,}/u', trim($from->kind()->toText($stored, $from))) ?: [];
+
+        return $this->clean(implode('', array_map(fn (string $text) => '<p>'.nl2br(e($text)).'</p>', $paragraphs)), $to);
+    }
 }

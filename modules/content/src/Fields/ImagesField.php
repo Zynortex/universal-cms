@@ -126,4 +126,14 @@ class ImagesField extends FieldType
     {
         return '<span style="display:flex;align-items:center;gap:8px"><img src="'.e($media->url()).'" alt="" loading="lazy" style="width:40px;height:40px;object-fit:cover;border-radius:4px"><span>'.e($media->name).'</span></span>';
     }
+
+    public function convertsFrom(): array
+    {
+        return ['image'];
+    }
+
+    public function convertFrom(mixed $stored, Field $from, Field $to): mixed
+    {
+        return $this->clean($stored, $to);
+    }
 }

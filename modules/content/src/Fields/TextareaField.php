@@ -41,4 +41,9 @@ class TextareaField extends FieldType
     {
         return is_string($stored) ? $stored : '';
     }
+
+    public function convertsFrom(): array
+    {
+        return ['text', 'number', 'date', 'select'];
+    }
 }

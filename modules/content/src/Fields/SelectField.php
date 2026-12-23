@@ -114,4 +114,27 @@ class SelectField extends FieldType
     {
         return 'v_string';
     }
+
+    public function convertsFrom(): array
+    {
+        return ['text', 'number'];
+    }
+
+    public function convertFrom(mixed $stored, Field $from, Field $to): mixed
+    {
+        $text = mb_strtolower(trim($from->kind()->toText($stored, $from)));
+
+        foreach ($this->choices($to) as $value => $label) {
+            if ($text === mb_strtolower($label) || $text === (string) $value) {
+                return (string) $value;
+            }
+        }
+
+        return null;
+    }
+
+    public function toText(mixed $stored, Field $field): string
+    {
+        return is_scalar($stored) ? $this->choices($field)[(string) $stored] ?? (string) $stored : '';
+    }
 }
