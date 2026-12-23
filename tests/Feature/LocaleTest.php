@@ -29,6 +29,8 @@ class LocaleTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected array $modules = ['pages', 'blog', 'forms'];
+
     protected function switchTo(string $locale): void
     {
         $this->setting(['locale' => $locale]);
@@ -91,7 +93,7 @@ class LocaleTest extends TestCase
         $admin->update(['name' => 'Admin']);
         $this->actingAs($admin);
 
-        $urls = ['/admin', '/admin/modules', '/admin/settings'];
+        $urls = ['/admin', '/admin/modules', '/admin/settings', '/admin/mail'];
 
         foreach (Filament::getPanel('admin')->getResources() as $resource) {
             $urls[] = $resource::getUrl('index');
@@ -103,7 +105,7 @@ class LocaleTest extends TestCase
             // Названия языков в настройках и роль из теста всегда на своём языке.
             $html = str_replace(['Русский', 'Тестовая роль'], '', html_entity_decode(json_decode('"'.addcslashes($html, "\"\\\n\r\t/").'"') ?? $html));
 
-            $this->assertDoesNotMatchRegularExpression('/\b(admin|install|modules|permissions|blog::blog|pages::pages)\.[a-z_]+\.[a-z_]+(?=[<"\s])/', strip_tags($html), "Ключ без перевода: {$url}");
+            $this->assertDoesNotMatchRegularExpression('/\b(admin|install|modules|permissions|blog::blog|pages::pages|forms::forms)\.[a-z_]+\.[a-z_]+(?=[<"\s])/', strip_tags($html), "Ключ без перевода: {$url}");
 
             if ($locale !== 'ru') {
                 preg_match_all('/[^<>"]*[А-Яа-яЁё][^<>"]*/u', $html, $found);

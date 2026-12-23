@@ -5,6 +5,9 @@ services:
   web:
     build: .
     init: true
+    # Telegram is unreachable: nothing answers at this address.
+    extra_hosts:
+      - api.telegram.org:10.255.255.1
     networks:
       default:
         aliases: [root.test, public.test, folder.test]

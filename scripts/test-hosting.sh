@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the release zip on an imitation of shared hosting in three ways and checks each site in a browser.
-# Usage: scripts/build-release.sh && scripts/test-hosting.sh
+# Usage: scripts/build-release.sh && scripts/build-modules.sh && scripts/test-hosting.sh
 # The containers keep running afterwards: docker compose -f docker/hosting/compose.yml stop
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -38,6 +38,10 @@ run() { # run <script> <log suffix>: all three sites at once
 }
 
 run scenario.py browser
+
+echo "== Modules from build/modules on http://public.test"
+"${COMPOSE[@]}" exec -T browser python /tests/modules.py http://public.test > build/hosting-modules.log 2>&1 || status=1
+if tail -1 build/hosting-modules.log | grep -q 'all passed'; then grep -E ' s\)|all passed' build/hosting-modules.log; else cat build/hosting-modules.log; fi
 
 # Files an attacker would love to find or run.
 "${COMPOSE[@]}" exec -T -u www-data web sh -c '
