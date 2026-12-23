@@ -10,8 +10,12 @@ use App\Cms\Permissions;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
 use App\Filament\AdminNavigation;
+use App\Filament\Editor\VideoBlock;
+use App\Filament\Editor\VideoBlockExtension;
 use App\Http\Controllers\FrontController;
 use App\Models\User;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\RichEditor\TipTapExtensions\CustomBlockExtension;
 use Filament\Navigation\NavigationManager;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -49,12 +53,17 @@ class CmsServiceProvider extends ServiceProvider
 
         // Заменяет менеджер меню Filament, поэтому регистрируется здесь, после его провайдера.
         $this->app->scoped(NavigationManager::class, fn () => new AdminNavigation);
+
+        // Без этого редактор выбрасывал бы видео из статьи при первом же сохранении.
+        $this->app->bind(CustomBlockExtension::class, VideoBlockExtension::class);
     }
 
     public function boot(): void
     {
         // Повторно, потому что Carbon при загрузке выставляет свой язык сам.
         $this->app->make(Locales::class)->apply();
+
+        RichEditor::configureUsing(fn (RichEditor $editor) => $editor->customBlocks([VideoBlock::class]));
 
         $themes = $this->app->make(ThemeManager::class);
         View::addNamespace('theme', $themes->viewPaths());

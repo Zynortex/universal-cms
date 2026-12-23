@@ -14,7 +14,7 @@ class HtmlCleaner
 {
     /** Теги, которые удаляются вместе с содержимым. */
     protected const DROPPED = [
-        'script', 'style', 'template', 'noscript', 'iframe', 'object', 'embed', 'applet', 'svg', 'math',
+        'script', 'style', 'template', 'noscript', 'object', 'embed', 'applet', 'svg', 'math',
         'link', 'meta', 'base', 'input', 'select', 'textarea', 'button',
     ];
 
@@ -34,7 +34,7 @@ class HtmlCleaner
 
         // Санитайзер кодирует и безобидные символы. Возвращаем их, иначе сломаются
         // шорткоды модулей вида [gallery id=5]. Значения атрибутов всегда в двойных кавычках.
-        return strtr($this->sanitizer()->sanitize($html), [
+        return strtr(Video::rebuildIframes($this->sanitizer()->sanitize($html)), [
             '&#43;' => '+',
             '&#61;' => '=',
             '&#64;' => '@',
@@ -58,6 +58,8 @@ class HtmlCleaner
             ->allowAttribute('target', 'a')
             ->allowAttribute('rel', 'a')
             ->allowAttribute('style', '*')
+            // Адрес и остальное проверяет Video::rebuildIframes().
+            ->allowElement('iframe', ['src', 'title', 'width', 'height'])
             ->withAttributeSanitizer(new StyleSanitizer)
             // По умолчанию длинный текст обрезается, а это потеря данных.
             ->withMaxInputLength(-1);
