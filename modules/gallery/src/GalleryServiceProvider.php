@@ -7,10 +7,15 @@ use App\Cms\Content\Shortcodes;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
 use App\Models\Media;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
 use Modules\Gallery\Models\Album;
 
 class GalleryServiceProvider extends ModuleServiceProvider
 {
+    /** Удалять ли данные съёмки из фотографий, которые загружают в альбом. */
+    public const STRIP_SETTING = 'gallery_strip_metadata';
+
     public function bootModule(Hooks $hooks): void
     {
         $hooks->addFilter('content.html', fn (string $html) => Shortcodes::replace(
@@ -37,6 +42,16 @@ class GalleryServiceProvider extends ModuleServiceProvider
                 'text' => SearchQuery::plain($album->description),
                 'date' => null,
             ]),
+        ]);
+
+        $hooks->addFilter('admin.settings.fields', fn (array $fields) => [
+            ...$fields,
+            Section::make(__('gallery::gallery.title'))
+                ->schema([
+                    Toggle::make(self::STRIP_SETTING)
+                        ->label(__('gallery::gallery.settings.strip'))
+                        ->helperText(__('gallery::gallery.settings.strip_hint')),
+                ]),
         ]);
 
         Media::deleted(fn (Media $media) => Preview::forget($media->id));

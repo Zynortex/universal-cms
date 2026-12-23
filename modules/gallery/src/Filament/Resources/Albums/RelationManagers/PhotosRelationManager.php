@@ -19,6 +19,9 @@ use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
+use Modules\Gallery\GalleryServiceProvider;
+use Modules\Gallery\Metadata;
 use Modules\Gallery\Models\Photo;
 
 class PhotosRelationManager extends RelationManager
@@ -66,9 +69,14 @@ class PhotosRelationManager extends RelationManager
                             ->required(),
                     ])
                     ->action(function (array $data): void {
-                        $ids = [];
+                        $ids = $notCleaned = [];
 
                         foreach ($data['files'] as $path) {
+                            // До записи в медиафайлы: там хранится размер файла.
+                            if (cms_setting(GalleryServiceProvider::STRIP_SETTING) && ! Metadata::strip(Storage::disk('uploads')->path($path))) {
+                                $notCleaned[] = $data['names'][$path] ?? basename($path);
+                            }
+
                             $ids[] = Media::query()->create([
                                 'path' => $path,
                                 'name' => $data['names'][$path] ?? basename($path),
@@ -77,6 +85,15 @@ class PhotosRelationManager extends RelationManager
                         }
 
                         $this->add($ids);
+
+                        if ($notCleaned) {
+                            Notification::make()
+                                ->title(__('gallery::gallery.photos.not_cleaned'))
+                                ->body(e(implode(', ', $notCleaned)).'<br>'.e(__('gallery::gallery.photos.not_cleaned_hint')))
+                                ->warning()
+                                ->persistent()
+                                ->send();
+                        }
                     }),
                 Action::make('choose')
                     ->label(__('gallery::gallery.photos.choose'))

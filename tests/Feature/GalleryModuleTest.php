@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Media;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -10,6 +11,8 @@ use Livewire\Livewire;
 use Modules\Gallery\Filament\Resources\Albums\Pages\CreateAlbum;
 use Modules\Gallery\Filament\Resources\Albums\Pages\EditAlbum;
 use Modules\Gallery\Filament\Resources\Albums\RelationManagers\PhotosRelationManager;
+use Modules\Gallery\GalleryServiceProvider;
+use Modules\Gallery\Metadata;
 use Modules\Gallery\Models\Album;
 use Modules\Gallery\Models\Photo;
 use Modules\Gallery\Orientation;
@@ -264,6 +267,137 @@ class GalleryModuleTest extends TestCase
         $new->media->delete();
         $this->assertSame(0, $album->photos()->count());
         $this->assertSame([], Storage::disk('uploads')->files('gallery-previews'));
+    }
+
+    /** Загружает файлы в новый альбом через админку. @return array<string, string> имя => содержимое сохранённого файла */
+    protected function uploadInAdmin(array $files, bool $strip): array
+    {
+        $this->setting([GalleryServiceProvider::STRIP_SETTING => $strip]);
+        $this->actingAs($this->admin());
+        $album = Album::query()->create(['title' => 'Фото', 'slug' => 'photos-'.uniqid()]);
+
+        Livewire::test(PhotosRelationManager::class, ['ownerRecord' => $album, 'pageClass' => EditAlbum::class])
+            ->callTableAction('upload', data: ['files' => array_map(fn (string $name) => UploadedFile::fake()->createWithContent($name, $files[$name]), array_keys($files))])
+            ->assertHasNoTableActionErrors();
+
+        return $album->photos()->with('media')->get()->mapWithKeys(function (Photo $photo): array {
+            $content = Storage::disk('uploads')->get($photo->media->path);
+            $this->assertSame(strlen($content), $photo->media->size);
+
+            return [$photo->media->name => $content];
+        })->all();
+    }
+
+    /** Снимок, в который телефон записал всё, что мог. */
+    protected function phonePhoto(int $orientation): string
+    {
+        $jpeg = $this->jpeg(orientation: $orientation);
+        $segment = fn (string $marker, string $content) => "\xFF".$marker.pack('n', strlen($content) + 2).$content;
+        $extra = $segment("\xE1", "http://ns.adobe.com/xap/1.0/\0<x:xmpmeta>GPS-XMP</x:xmpmeta>")
+            .$segment("\xE2", "ICC_PROFILE\0\x01\x01цветовой профиль")
+            .$segment("\xE2", "MPF\0GPS-MPF")
+            .$segment("\xED", "Photoshop 3.0\0GPS-IPTC")
+            .$segment("\xFE", 'GPS в комментарии');
+
+        // Второй снимок со своим EXIF после конца картинки: так делают HDR и «живые фото».
+        return substr($jpeg, 0, 2).$extra.substr($jpeg, 2).$this->jpeg(orientation: 3);
+    }
+
+    #[TestWith([1])]
+    #[TestWith([6])]
+    public function test_shooting_data_is_cut_out_of_the_original(int $orientation): void
+    {
+        $photo = $this->phonePhoto($orientation);
+        $clean = $this->uploadInAdmin(['phone.jpg' => $photo], strip: true)['phone.jpg'];
+
+        foreach (['GPS', 'xmpmeta', 'MPF', 'Photoshop'] as $trace) {
+            $this->assertStringContainsString($trace, $photo);
+            $this->assertStringNotContainsString($trace, $clean);
+        }
+
+        $this->assertStringContainsString('цветовой профиль', $clean);
+        $this->assertSame($orientation !== 1, str_contains($clean, 'Exif'));
+        file_put_contents($file = tempnam(sys_get_temp_dir(), 'exif'), $clean);
+        $this->assertSame($orientation, Orientation::read($file));
+        unlink($file);
+
+        // Картинка та же до последнего пикселя: её не пересжимали.
+        $before = imagecreatefromstring($this->jpeg());
+        $after = imagecreatefromstring($clean);
+        foreach ([[0, 0], [399, 10], [400, 200], [799, 399]] as [$x, $y]) {
+            $this->assertSame(imagecolorat($before, $x, $y), imagecolorat($after, $x, $y));
+        }
+
+        $size = Photo::query()->sole();
+        $this->assertSame($orientation === 6 ? [400, 800] : [800, 400], [$size->width, $size->height]);
+    }
+
+    public function test_originals_are_not_changed_by_default(): void
+    {
+        $photo = $this->phonePhoto(6);
+        $this->assertSame($photo, $this->uploadInAdmin(['phone.jpg' => $photo], strip: false)['phone.jpg']);
+    }
+
+    public function test_shooting_data_is_cut_out_of_png_and_webp(): void
+    {
+        $image = imagecreatefromstring($this->jpeg(100, 50));
+        $render = function (callable $write) use ($image): string {
+            ob_start();
+            $write($image);
+
+            return ob_get_clean();
+        };
+        $tiff = substr(Orientation::toTiff(6), 0).'GPS 41.31';
+        $chunk = fn (string $type, string $content) => pack('N', strlen($content)).$type.$content.pack('N', crc32($type.$content));
+        $png = $render(imagepng(...));
+        $png = substr($png, 0, 33).$chunk('eXIf', $tiff).$chunk('tEXt', "Comment\0GPS").substr($png, 33);
+
+        $webp = substr($render(imagewebp(...)), 12);
+        $riff = fn (string $type, string $content) => $type.pack('V', strlen($content)).$content.(strlen($content) % 2 ? "\0" : '');
+        $body = 'WEBP'.$riff('VP8X', "\x0C\0\0\0".substr(pack('V', 99), 0, 3).substr(pack('V', 49), 0, 3)).$webp.$riff('EXIF', $tiff).$riff('XMP ', '<x>GPS</x>');
+        $webp = 'RIFF'.pack('V', strlen($body)).$body;
+
+        foreach ($this->uploadInAdmin(['a.png' => $png, 'b.webp' => $webp], strip: true) as $name => $clean) {
+            $this->assertStringNotContainsString('GPS', $clean, $name);
+            $this->assertStringContainsString(Orientation::toTiff(6), $clean, $name);
+            $this->assertSame([100, 50], array_slice(getimagesizefromstring($clean), 0, 2), $name);
+            $this->assertSame('red', $this->color(imagecreatefromstring($clean), .1, .5), $name);
+        }
+    }
+
+    public function test_file_that_cannot_be_cleaned_is_kept_and_reported(): void
+    {
+        // Блок обещает больше данных, чем есть в файле. Начало картинки при этом читается.
+        $jpeg = $this->jpeg(orientation: 6);
+        $broken = substr($jpeg, 0, -2)."\xFF\xE5\xFF\xFFхвост";
+        $files = ['phone <1>.jpg' => $broken, 'good.jpg' => $jpeg];
+
+        $saved = $this->uploadInAdmin($files, strip: true);
+        $this->assertSame($broken, $saved['phone <1>.jpg']);
+        $this->assertStringNotContainsString('GPS', $saved['good.jpg']);
+        Notification::assertNotified(Notification::make()
+            ->title('Из некоторых фото не удалось убрать данные съёмки')
+            ->body('phone &lt;1&gt;.jpg<br>'.e(__('gallery::gallery.photos.not_cleaned_hint')))
+            ->warning()
+            ->persistent());
+        $this->assertSame([], array_filter(Storage::disk('uploads')->allFiles(), fn (string $file) => str_ends_with($file, '.tmp')));
+    }
+
+    public function test_cleaning_does_not_take_more_memory_than_php_has(): void
+    {
+        $file = Storage::disk('uploads')->path('big.jpg');
+        Storage::disk('uploads')->put('big.jpg', $photo = $this->jpeg(orientation: 6));
+        $limit = ini_get('memory_limit');
+
+        try {
+            ini_set('memory_limit', (string) (memory_get_usage(true) + 4 * 1024 * 1024));
+            $this->assertFalse(Metadata::strip($file));
+        } finally {
+            ini_set('memory_limit', $limit);
+        }
+
+        $this->assertSame($photo, file_get_contents($file));
+        $this->assertTrue(Metadata::strip($file));
     }
 
     public function test_access_needs_the_module_permission(): void

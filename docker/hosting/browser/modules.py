@@ -122,6 +122,12 @@ def phone_photo(page):
 
 
 def gallery(page):
+    page.goto(BASE + '/admin/settings')
+    page.wait_for_load_state('networkidle')
+    page.locator('button[role=switch][id$="gallery_strip_metadata"]').click()
+    submit(page)
+    page.get_by_text('Settings saved').first.wait_for()
+
     page.goto(BASE + '/admin/albums/create')
     page.wait_for_load_state('networkidle')
     page.locator('input[id="form.title"]').fill('Summer')
@@ -145,6 +151,12 @@ def gallery(page):
     preview = page.request.get(source).body()
     check('the preview has no EXIF', b'Exif' not in preview and b'GPS' not in preview)
 
+    page.goto(BASE + '/admin/media')
+    source = page.locator('img[src*="/uploads/media/"]').evaluate_all('all => all.map(i => i.src)')
+    originals = [page.request.get(address).body() for address in source]
+    check('the original has no GPS and keeps the rotation', any(b'Exif' in o for o in originals) and not any(b'GPS' in o for o in originals), source)
+
+    page.goto(BASE + '/gallery/summer')
     page.locator('.gallery a').first.click()
     page.locator('dialog[open] img').evaluate('i => i.decode()')
     size = page.locator('dialog[open] img').evaluate('i => [i.naturalWidth, i.naturalHeight]')

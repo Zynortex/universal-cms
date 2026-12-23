@@ -28,7 +28,13 @@ return [
         'open' => 'Saytda ochish',
         'delete_hint' => 'Rasmlar media fayllarda qoladi.',
     ],
+    'settings' => [
+        'strip' => 'Yuklashda asl fayllardan suratga olish ma’lumotlarini (EXIF, GPS) o‘chirish',
+        'strip_hint' => 'Joy, vaqt va kamera fayldan olib tashlanadi, sifat va burilish o‘zgarmaydi. Shu paytdan boshlab albomga yuklanadigan rasmlarga ta’sir qiladi. Media fayllardagi mavjud rasmlar o‘zgarmaydi.',
+    ],
     'photos' => [
+        'not_cleaned' => 'Ba’zi rasmlardan suratga olish ma’lumotlari o‘chirilmadi',
+        'not_cleaned_hint' => 'Fayllar o‘zgarishsiz saqlandi, ularda suratga olingan joy bo‘lishi mumkin. Ularni oddiy JPEG sifatida saqlab, qayta yuklang.',
         'title' => 'Rasmlar',
         'singular' => 'rasm',
         'caption' => 'Izoh',

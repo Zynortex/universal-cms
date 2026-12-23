@@ -36,7 +36,13 @@ class Orientation
         return 1;
     }
 
-    protected static function fromTiff(string $tiff): int
+    /** EXIF, в котором нет ничего, кроме поворота. */
+    public static function toTiff(int $orientation): string
+    {
+        return 'MM'.pack('nNnnnNnnN', 42, 8, 1, self::TAG, 3, 1, $orientation, 0, 0);
+    }
+
+    public static function fromTiff(string $tiff): int
     {
         [$short, $long] = str_starts_with($tiff, 'II') ? ['v', 'V'] : ['n', 'N'];
 
