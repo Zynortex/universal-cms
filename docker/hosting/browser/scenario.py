@@ -99,6 +99,41 @@ with sync_playwright() as p:
         page.locator('.main-menu a', has_text='Home').click()
         page.wait_for_load_state()
         check('the home link opens the home page', page.url.rstrip('/') == BASE, page.url)
+        # History and drafts
+        page.goto(BASE + '/admin/pages')
+        page.locator('tr', has_text='About').get_by_role('link', name='Edit').click()
+        page.wait_for_load_state('networkidle')
+        title = page.locator('input[id$=title]').first
+        old = title.input_value()
+        title.fill('About us, a draft')
+        page.get_by_role('button', name='Save as a draft').click()
+        page.wait_for_url(re.compile(r'draft=1'))
+        check('visitors do not see a draft', page.request.get(BASE + '/about').text().count('About us, a draft') == 0)
+        with page.context.expect_page() as opened:
+            page.get_by_role('link', name='Preview').click()
+        preview = opened.value
+        preview.wait_for_load_state()
+        check('the preview shows it in the theme', preview.locator('h1').inner_text() == 'About us, a draft', preview.url)
+        address = preview.url
+        preview.close()
+        guest = browser.new_context()
+        check('a guest cannot open the preview', '/admin/login' in guest.request.get(address).url)
+        guest.close()
+        page.get_by_role('button', name='Publish', exact=True).click()
+        page.locator('.fi-modal-window').get_by_role('button', name='Confirm').click()
+        page.wait_for_url(re.compile(r'/edit$'))
+        check('the draft is published', 'About us, a draft' in page.request.get(BASE + '/about').text())
+        page.get_by_role('link', name='History').click()
+        page.wait_for_load_state('networkidle')
+        page.get_by_role('button', name='Show changes').first.click()
+        page.locator('.cms-diff ins').first.wait_for()
+        check('the history shows what was added', 'draft' in ' '.join(page.locator('.cms-diff ins').all_inner_texts()))
+        page.screenshot(path=f'/build/hosting-{DATABASE}-history.png', full_page=True)
+        page.get_by_role('button', name='Restore this version').first.click()
+        page.locator('.fi-modal-window').get_by_role('button', name='Confirm').click()
+        page.get_by_text('The version is restored').first.wait_for()
+        check('an earlier version is restored', f'<h1>{old}</h1>' in page.request.get(BASE + '/about').text())
+
         # A second language
         page.goto(BASE + '/admin/settings')
         page.wait_for_load_state('networkidle')

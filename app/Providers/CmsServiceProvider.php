@@ -22,6 +22,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TipTapExtensions\CustomBlockExtension;
 use Filament\Navigation\NavigationManager;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
@@ -62,6 +63,8 @@ class CmsServiceProvider extends ServiceProvider
 
         // Заменяет менеджер меню Filament, поэтому регистрируется здесь, после его провайдера.
         $this->app->scoped(NavigationManager::class, fn () => new AdminNavigation);
+
+        FilamentTimezone::set(fn () => cms_timezone());
 
         // Без этого редактор выбрасывал бы видео из статьи при первом же сохранении.
         $this->app->bind(CustomBlockExtension::class, VideoBlockExtension::class);

@@ -40,7 +40,8 @@ class DateField extends FieldType
 
     public function component(string $name, Field $field): FormField
     {
-        return $field->setting('time') ? DateTimePicker::make($name)->seconds(false) : DatePicker::make($name);
+        // Это время события, а не момент: "в 18:00" остаётся таким при любом часовом поясе сайта.
+        return $field->setting('time') ? DateTimePicker::make($name)->seconds(false)->timezone(config('app.timezone')) : DatePicker::make($name);
     }
 
     public function clean(mixed $value, Field $field, mixed $old = null): mixed

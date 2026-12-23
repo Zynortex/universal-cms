@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Cms\Content\HasRevisions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -23,6 +24,18 @@ class Revision extends Model
     public static function limit(): int
     {
         return min(500, max(1, (int) (cms_setting('revisions_limit') ?: 50)));
+    }
+
+    /**
+     * Запись, к которой относится версия. null: записи больше нет или её модуль выключен.
+     *
+     * @return (Model&HasRevisions)|null
+     */
+    public function record(): ?Model
+    {
+        $class = (string) $this->model;
+
+        return class_exists($class) && in_array(HasRevisions::class, class_uses_recursive($class), true) ? $class::query()->find($this->revisable_id) : null;
     }
 
     public function scopeVersions(Builder $query): void

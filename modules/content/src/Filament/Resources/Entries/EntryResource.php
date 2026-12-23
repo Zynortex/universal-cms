@@ -134,6 +134,7 @@ class EntryResource extends Resource
                             ->options(Entry::statuses())
                             ->default('draft')
                             ->selectablePlaceholder(false)
+                            ->hidden(fn ($livewire) => $livewire->draft ?? false)
                             ->required(),
                         DateTimePicker::make('published_at')
                             ->label(__('content::content.entries.published_at'))

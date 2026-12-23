@@ -23,7 +23,7 @@
                 <article class="card search-result">
                     <h2><a href="{{ $result['url'] }}">{{ $result['title'] }}</a></h2>
                     @if ($result['date'])
-                        <p class="muted"><time datetime="{{ $result['date']->toAtomString() }}">{{ $result['date']->translatedFormat(__('search::search.date_format')) }}</time></p>
+                        <p class="muted"><time datetime="{{ $result['date']->toAtomString() }}">{{ cms_date($result['date'], __('search::search.date_format')) }}</time></p>
                     @endif
                     <p>{{ $result['text'] }}</p>
                 </article>

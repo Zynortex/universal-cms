@@ -28,7 +28,7 @@ use Livewire\Attributes\Locked;
  */
 abstract class TranslatePage extends Page
 {
-    use HasHistory, InteractsWithRecord;
+    use HasHistory, InteractsWithRecord, WorksWithDraft;
 
     #[Locked]
     public string $locale = '';
@@ -45,7 +45,9 @@ abstract class TranslatePage extends Page
         $this->authorizeAccess();
 
         $translation = $this->translation();
-        $values = $this->translatableRecord()->translationFormData($translation);
+        $draft = $this->draft ? $this->currentDraft() : null;
+        $this->draft = $draft !== null;
+        $values = $draft ? $this->draftRecord()->draftFormData($draft) : $this->translatableRecord()->translationFormData($translation);
         $this->form->fill($values + ['status' => $translation->status ?? $this->translatableRecord()->defaultTranslationStatus()]);
     }
 
@@ -68,6 +70,7 @@ abstract class TranslatePage extends Page
                 ->helperText(__('languages.status_hint'))
                 ->options(['draft' => __('languages.states.draft'), 'published' => __('languages.states.published')])
                 ->selectablePlaceholder(false)
+                ->hidden(fn () => $this->draft)
                 ->required(),
         ];
 
@@ -105,7 +108,8 @@ abstract class TranslatePage extends Page
                 ->id('form')
                 ->livewireSubmitHandler('save')
                 ->footer([Actions::make([
-                    Action::make('save')->label(__('languages.save'))->submit('save')->keyBindings(['mod+s']),
+                    Action::make('save')->label(fn () => $this->draft ? __('revisions.save_draft') : __('languages.save'))->submit('save')->keyBindings(['mod+s']),
+                    $this->saveDraftAction(),
                     Action::make('back')->label(__('languages.back'))->color('gray')->url(fn () => static::getResource()::getUrl('edit', ['record' => $this->getRecord()])),
                 ])]),
         ]);
@@ -113,6 +117,13 @@ abstract class TranslatePage extends Page
 
     public function save(): void
     {
+        if ($this->draft) {
+            $this->saveFormAsDraft();
+            $this->notify(__('revisions.draft_saved'));
+
+            return;
+        }
+
         $this->authorizeAccess();
         $data = $this->form->getState();
         $this->translatableRecord()->translate($this->locale, $data, $data['status']);
@@ -121,9 +132,31 @@ abstract class TranslatePage extends Page
         $this->redirect(static::getResource()::getUrl('translate', ['record' => $this->getRecord(), 'locale' => $this->locale]));
     }
 
+    protected function saveFormAsDraft(): void
+    {
+        $this->authorizeAccess();
+        $this->draftRecord()->saveDraft($this->form->getState(), $this->locale);
+    }
+
+    protected function draftPageUrl(bool $draft): string
+    {
+        return static::getResource()::getUrl('translate', ['record' => $this->getRecord(), 'locale' => $this->locale] + ($draft ? ['draft' => 1] : []));
+    }
+
+    protected function isContentPublished(): bool
+    {
+        return (bool) $this->translation()?->isPublished();
+    }
+
+    protected function draftLocale(): string
+    {
+        return $this->locale;
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            ...$this->draftActions(),
             ...(method_exists($this->getRecord(), 'versions') ? $this->historyActions($this->locale) : []),
             Action::make('view')
                 ->label(__('languages.view'))
@@ -135,7 +168,7 @@ abstract class TranslatePage extends Page
                 ->label(__('languages.delete'))
                 ->color('danger')
                 ->requiresConfirmation()
-                ->visible(fn () => $this->translation() !== null)
+                ->visible(fn () => ! $this->draft && $this->translation() !== null)
                 ->action(function (): void {
                     $this->authorizeAccess();
                     $this->translatableRecord()->deleteTranslation($this->locale);

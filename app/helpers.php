@@ -9,12 +9,31 @@ use App\Cms\Subfolder;
 use App\Cms\Themes\ThemeManager;
 use App\Cms\Themes\ThemeSettings;
 use App\Models\Menu;
+use Carbon\CarbonInterface;
 use Modules\Content\EntryQuery;
 
 if (! function_exists('cms_setting')) {
     function cms_setting(string $key, mixed $default = null): mixed
     {
         return app(Settings::class)->get($key, $default);
+    }
+}
+
+if (! function_exists('cms_timezone')) {
+    /** Часовой пояс сайта. В базе время всегда в UTC, а показываем и спрашиваем его по часам сайта. */
+    function cms_timezone(): string
+    {
+        $zone = (string) cms_setting('timezone');
+
+        return in_array($zone, timezone_identifiers_list(), true) ? $zone : config('app.timezone');
+    }
+}
+
+if (! function_exists('cms_date')) {
+    /** Время из базы по часам сайта и на его языке. Формат как у date(). */
+    function cms_date(CarbonInterface $date, string $format): string
+    {
+        return $date->toImmutable()->setTimezone(cms_timezone())->translatedFormat($format);
     }
 }
 

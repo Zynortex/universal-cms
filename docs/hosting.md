@@ -29,7 +29,7 @@ In the second and third layouts the `.htaccess` file in the CMS folder sends eve
 
 ## Cron
 
-Cron is optional. It repeats notifications that did not go out (**Forms** module) on time; without it they are repeated when somebody opens the site, at most once a minute. If your control panel has **Cron Jobs**, add one job for the whole CMS, every minute or as often as the hosting allows:
+Cron is optional. It publishes drafts at the chosen time and repeats notifications that did not go out (**Forms** module); without it the site does both when somebody opens it, at most once a minute. If your control panel has **Cron Jobs**, add one job for the whole CMS, every minute or as often as the hosting allows:
 
 ```
 * * * * * cd /home/USER/universal-cms && php artisan schedule:run > /dev/null 2>&1

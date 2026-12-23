@@ -82,6 +82,7 @@ class PostResource extends Resource
                             ->label(__('blog::blog.posts.status'))
                             ->options(Post::statuses())
                             ->default('draft')
+                            ->hidden(fn ($livewire) => $livewire->draft ?? false)
                             ->required(),
                         DateTimePicker::make('published_at')
                             ->label(__('blog::blog.posts.published_at'))

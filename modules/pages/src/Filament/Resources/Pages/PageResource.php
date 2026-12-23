@@ -79,6 +79,7 @@ class PageResource extends Resource
                             ->label(__('pages::pages.status'))
                             ->options(Page::statuses())
                             ->default('draft')
+                            ->hidden(fn ($livewire) => $livewire->draft ?? false)
                             ->required(),
                         TextInput::make('slug')
                             ->label(__('pages::pages.slug'))

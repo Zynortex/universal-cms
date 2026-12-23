@@ -2,6 +2,7 @@
 
 namespace Modules\Content\Filament\Resources\Entries\Pages;
 
+use App\Cms\Filament\EditsDraft;
 use App\Cms\Filament\HasHistory;
 use App\Cms\Filament\TranslatesRecord;
 use Filament\Actions\Action;
@@ -13,13 +14,14 @@ use Modules\Content\Models\Entry;
 
 class EditEntry extends EditRecord
 {
-    use HasHistory, TranslatesRecord;
+    use EditsDraft, HasHistory, TranslatesRecord;
 
     protected static string $resource = EntryResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
+            ...$this->draftActions(),
             ...$this->historyActions(),
             ...$this->translationActions(),
             Action::make('open')
@@ -28,7 +30,7 @@ class EditEntry extends EditRecord
                 ->color('gray')
                 ->url(fn (Entry $record) => $record->url(), shouldOpenInNewTab: true)
                 ->visible(fn (Entry $record) => $record->isPublished()),
-            DeleteAction::make(),
+            DeleteAction::make()->hidden(fn () => $this->draft),
         ];
     }
 }

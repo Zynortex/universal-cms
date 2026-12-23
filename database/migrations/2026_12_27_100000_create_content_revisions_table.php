@@ -13,6 +13,8 @@ return new class extends Migration
             $table->id();
             $table->string('revisable_type', 50);
             $table->unsignedBigInteger('revisable_id');
+            // Класс модели: публикация по времени находит по нему запись.
+            $table->string('model');
             // Пусто: основной язык.
             $table->string('locale', 10)->default('');
             // version или draft.

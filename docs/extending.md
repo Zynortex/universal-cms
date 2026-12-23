@@ -188,6 +188,10 @@ Missing templates are taken from the `default` theme. `lang/{locale}.json` trans
 
 ## Languages
 
+The history of changes, drafts and scheduled publishing are described in [History, drafts and scheduled publishing](revisions.md), which also shows how to add them to a model of a module.
+
+Time in the database is in UTC. In a theme or a module print it with `cms_date($post->published_at, 'd.m.Y H:i')`: by the clock and in the language of the site.
+
 A site can have pages in several languages, see [A site in several languages](languages.md). It also explains how to make a model of a module translatable.
 
 ### Interface languages

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 class Post extends Model
 {
@@ -51,7 +52,7 @@ class Post extends Model
     {
         return match (true) {
             $key === 'category_id' => (string) Category::query()->whereKey($value)->value('name'),
-            $key === 'published_at' && $value !== null => Carbon::parse($value)->translatedFormat(__('admin.formats.datetime')),
+            $key === 'published_at' && $value !== null => cms_date(Carbon::parse($value), __('admin.formats.datetime')),
             default => $this->fieldText($key, $value),
         };
     }
@@ -77,6 +78,16 @@ class Post extends Model
     public function scopePublished(Builder $query): void
     {
         $query->where('status', 'published')->where('published_at', '<=', now())->inLanguage();
+    }
+
+    public function revisionPermission(): string
+    {
+        return 'blog.manage';
+    }
+
+    public function previewResponse(): Response
+    {
+        return response()->view('blog::show', ['post' => $this]);
     }
 
     public function category(): BelongsTo
