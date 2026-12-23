@@ -124,6 +124,9 @@ Use **System → Modules** or `php artisan cms:module {list|enable|disable|unins
 | `search.results` | filter | answer a search query: `fn (array $results, SearchQuery $query) => [...$results, ...]`, see [Search](#search) |
 | `robots.txt` | filter | change the text of `/robots.txt` |
 | `theme.head` | filter | add tags to the `<head>` of every page: `fn (string $html, array $meta) => $html.'<meta …>'` |
+| `admin.resources` | filter | add Filament resources that depend on data, not on files. The admin panel is put together before `bootModule()` runs, so add the filter in `registerModule()` |
+| `content-types.fields` | filter | add a kind of field for [content types](content-types.md#a-new-kind-of-field) |
+| `entry.saving`, `entry.saved`, `entry.deleted` | events | react to entries of content types: `fn (Entry $entry) => ...`. `entry.saved` comes after everything is written to the database |
 | `admin.settings.fields` | filter | add fields to the settings page |
 | `permissions` | filter | change the list of permissions |
 | `content.html` | filter | process the HTML of a page or post before output |

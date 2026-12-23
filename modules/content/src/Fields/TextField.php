@@ -1,0 +1,39 @@
+<?php
+
+namespace Modules\Content\Fields;
+
+use Filament\Forms\Components\Field as FormField;
+use Filament\Forms\Components\TextInput;
+use Modules\Content\Field;
+
+class TextField extends FieldType
+{
+    protected const MAX = 255;
+
+    public function key(): string
+    {
+        return 'text';
+    }
+
+    public function label(): string
+    {
+        return __('content::content.kinds.text');
+    }
+
+    public function component(string $name, Field $field): FormField
+    {
+        return TextInput::make($name)->maxLength(self::MAX);
+    }
+
+    public function clean(mixed $value, Field $field): mixed
+    {
+        $value = parent::clean($value, $field);
+
+        return $value === null ? null : mb_substr($value, 0, self::MAX);
+    }
+
+    public function searchText(mixed $stored, Field $field): string
+    {
+        return is_string($stored) ? $stored : '';
+    }
+}

@@ -46,6 +46,7 @@ return [
     'image' => '«:attribute» maydonida rasm bo‘lishi kerak.',
     'in' => '«:attribute» maydonida noto‘g‘ri qiymat tanlangan.',
     'integer' => '«:attribute» maydonida butun son bo‘lishi kerak.',
+    'list' => '«:attribute» maydoni kalitsiz ro‘yxat bo‘lishi kerak.',
     'lt' => [
         'array' => '«:attribute» maydonida :value tadan kam element bo‘lishi kerak.',
         'file' => '«:attribute» maydonidagi fayl :value KB dan kichik bo‘lishi kerak.',

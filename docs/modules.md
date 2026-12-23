@@ -18,6 +18,12 @@ Permissions: `forms.manage` for the forms, `forms.submissions` for the submissio
 
 The template is `forms::form`; a theme can replace it with `views/modules/forms/form.blade.php` or style the `cms-form*` classes.
 
+## Content types
+
+Your own kinds of content without code: apartments, events, staff. **Site → Content types**, then a section with entries appears in the menu. See [Content types](content-types.md).
+
+Permissions: `content-types.manage` for the types, `entries.<key>.manage` for the entries of each type.
+
 ## SEO
 
 **Site → SEO** and **Site → Redirects**.
