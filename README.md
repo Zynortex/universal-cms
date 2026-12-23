@@ -48,7 +48,7 @@ On a VPS you can fill in `DB_*` in `.env` and run `php artisan cms:install` inst
 
 **Requirements**
 
-- PHP 8.4+ with pdo, mbstring, openssl, tokenizer, xml, ctype, json, fileinfo, zip and intl. Use a version with the security fixes of 19 November 2026: 8.4.28+ or 8.5.13+.
+- PHP 8.4.1+ with pdo, mbstring, openssl, tokenizer, xml, ctype, json, fileinfo, zip and intl. Use a version with the security fixes of 19 November 2026: 8.4.28+ or 8.5.13+.
 - MySQL 8+ or MariaDB 10.6+. SQLite is enough for a small site.
 - No Node.js, Redis, SSH or Composer on the server.
 
