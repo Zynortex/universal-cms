@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Cms\Modules\ModuleManager;
+use App\Filament\AdminNavigation;
 use App\Http\Middleware\EnsureInstalled;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -46,7 +47,7 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Indigo,
             ])
-            ->navigationGroups(['Контент', 'Сайт', 'Система'])
+            ->navigationGroups(AdminNavigation::groups())
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

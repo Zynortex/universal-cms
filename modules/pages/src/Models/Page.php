@@ -8,12 +8,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class Page extends Model
 {
-    public const STATUSES = [
-        'draft' => 'Черновик',
-        'published' => 'Опубликована',
-    ];
-
     protected $fillable = ['title', 'slug', 'body', 'status', 'meta_title', 'meta_description'];
+
+    /** @return array<string, string> статус => название */
+    public static function statuses(): array
+    {
+        return [
+            'draft' => __('pages::pages.statuses.draft'),
+            'published' => __('pages::pages.statuses.published'),
+        ];
+    }
 
     protected function casts(): array
     {

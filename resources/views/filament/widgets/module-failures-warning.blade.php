@@ -1,6 +1,6 @@
 <x-filament-widgets::widget>
-    <x-filament::section icon="heroicon-o-exclamation-triangle" icon-color="danger" heading="Не удалось загрузить модули">
-        <p>Сайт работает без них. Подробности записаны в лог. Обновите модуль или отключите его в разделе «Модули».</p>
+    <x-filament::section icon="heroicon-o-exclamation-triangle" icon-color="danger" :heading="__('admin.warnings.modules_title')">
+        <p>{{ __('admin.warnings.modules_text') }}</p>
 
         <ul>
             @foreach ($failures as $title => $reason)

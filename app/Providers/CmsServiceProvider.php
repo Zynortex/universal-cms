@@ -4,12 +4,15 @@ namespace App\Providers;
 
 use App\Cms\Content\HtmlCleaner;
 use App\Cms\Hooks;
+use App\Cms\Locales;
 use App\Cms\Modules\ModuleManager;
 use App\Cms\Permissions;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
+use App\Filament\AdminNavigation;
 use App\Http\Controllers\FrontController;
 use App\Models\User;
+use Filament\Navigation\NavigationManager;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
@@ -22,6 +25,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton(Hooks::class);
         $this->app->singleton(HtmlCleaner::class);
         $this->app->singleton(Settings::class);
+        $this->app->singleton(Locales::class);
         $this->app->singleton(Permissions::class);
 
         $this->app->singleton(ModuleManager::class, fn ($app) => new ModuleManager(
@@ -38,12 +42,26 @@ class CmsServiceProvider extends ServiceProvider
 
         // Модули подключаются в начале загрузки приложения: к этому моменту уже доступны кэш и база,
         // а провайдеры модулей успевают загрузиться раньше админки и маршрутов сайта.
-        $this->app->booting(fn () => $this->app->make(ModuleManager::class)->registerEnabled());
+        $this->app->booting(function () {
+            $this->app->make(Locales::class)->apply();
+            $this->app->make(ModuleManager::class)->registerEnabled();
+        });
+
+        // Заменяет менеджер меню Filament, поэтому регистрируется здесь, после его провайдера.
+        $this->app->scoped(NavigationManager::class, fn () => new AdminNavigation);
     }
 
     public function boot(): void
     {
-        View::addNamespace('theme', $this->app->make(ThemeManager::class)->viewPaths());
+        // Повторно, потому что Carbon при загрузке выставляет свой язык сам.
+        $this->app->make(Locales::class)->apply();
+
+        $themes = $this->app->make(ThemeManager::class);
+        View::addNamespace('theme', $themes->viewPaths());
+
+        foreach ($themes->langPaths() as $namespace => $path) {
+            $this->loadTranslationsFrom($path, $namespace);
+        }
 
         // Маршрут для всех оставшихся адресов сайта регистрируется последним, после маршрутов модулей.
         $this->app->booted(function () {

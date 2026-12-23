@@ -29,24 +29,33 @@ class CategoryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Контент';
+    protected static string|UnitEnum|null $navigationGroup = 'Content';
 
     protected static ?int $navigationSort = 30;
 
-    protected static ?string $modelLabel = 'рубрику';
-
-    protected static ?string $pluralModelLabel = 'Рубрики блога';
-
-    protected static ?string $navigationLabel = 'Рубрики блога';
-
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getModelLabel(): string
+    {
+        return __('blog::blog.categories.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('blog::blog.categories.plural');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('blog::blog.categories.plural');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Название')
+                    ->label(__('blog::blog.categories.name'))
                     ->required()
                     ->maxLength(255)
                     ->live(onBlur: true)
@@ -54,7 +63,7 @@ class CategoryResource extends Resource
                         ? $set('slug', Str::slug((string) $state))
                         : null),
                 TextInput::make('slug')
-                    ->label('Адрес')
+                    ->label(__('blog::blog.categories.slug'))
                     ->prefix('/blog/category/')
                     ->required()
                     ->alphaDash()
@@ -66,9 +75,9 @@ class CategoryResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('Название')->searchable(),
-                TextColumn::make('slug')->label('Адрес'),
-                TextColumn::make('posts_count')->label('Записей')->counts('posts'),
+                TextColumn::make('name')->label(__('blog::blog.categories.name'))->searchable(),
+                TextColumn::make('slug')->label(__('blog::blog.categories.slug')),
+                TextColumn::make('posts_count')->label(__('blog::blog.categories.posts'))->counts('posts'),
             ])
             ->recordActions([
                 EditAction::make(),
