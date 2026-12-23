@@ -2,9 +2,11 @@
 
 namespace Modules\Blog;
 
+use App\Cms\Cache\PageCache;
 use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
+use Carbon\CarbonInterface;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Modules\Blog\Models\Post;
@@ -19,6 +21,8 @@ class BlogServiceProvider extends ModuleServiceProvider
                 'posts' => Post::query()->published()->latest('published_at')->limit(3)->get(),
             ]),
         ]);
+
+        $hooks->addFilter('page_cache.until', fn (?CarbonInterface $until) => PageCache::earliest($until, Post::query()->where('status', 'published')));
 
         $hooks->addFilter('sitemap.urls', fn (array $urls) => [
             ...$urls,

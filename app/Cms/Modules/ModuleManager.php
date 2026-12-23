@@ -412,6 +412,7 @@ class ModuleManager
                 $batch = $this->app->make('migration.repository')->getNextBatchNumber();
                 $this->migrate($module);
                 ModuleRecord::query()->where('name', $module->name)->update(['version' => $module->version()]);
+                $this->hooks->fire('content.changed', null);
             }
         } catch (Throwable $e) {
             $this->rollbackBatch($module, $batch);

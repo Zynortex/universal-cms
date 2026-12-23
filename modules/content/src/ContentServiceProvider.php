@@ -2,9 +2,11 @@
 
 namespace Modules\Content;
 
+use App\Cms\Cache\PageCache;
 use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\Content\Filament\Resources\Entries\EntryResource;
 use Modules\Content\Http\Controllers\EntryController;
@@ -29,6 +31,8 @@ class ContentServiceProvider extends ModuleServiceProvider
 
     public function bootModule(Hooks $hooks): void
     {
+        $hooks->addFilter('page_cache.until', fn (?CarbonInterface $until) => PageCache::earliest($until, Entry::query()->where('status', 'published')));
+
         // Ошибка в чужом файле или недоделанная миграция не должны останавливать сайт.
         rescue(fn () => $this->app->make(ModuleTypes::class)->sync());
 

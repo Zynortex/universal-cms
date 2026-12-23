@@ -163,6 +163,41 @@ with sync_playwright() as p:
         check('a post without a translation leads to the main language', blog.status == 302 and blog.headers['location'] == BASE + '/blog/first-news', blog.headers.get('location'))
         check('/en redirects to the address without a prefix', page.request.get(BASE + '/en/blog').url == BASE + '/blog')
 
+        # Ready pages for guests
+        page.goto(BASE + '/admin/settings')
+        page.wait_for_load_state('networkidle')
+        page.get_by_label('Keep ready pages for guests').click()
+        submit(page)
+        page.get_by_text('Settings saved').first.wait_for()
+
+        def guest_page(path, **options):
+            # Новый посетитель каждый раз: без cookie прежних.
+            visitor = browser.new_context()
+            answer = visitor.request.get(BASE + path, **options)
+            result = (answer.status, answer.headers, answer.text(), visitor.cookies())
+            visitor.close()
+            return result
+
+        # Раз в минуту посетитель проходит мимо кэша, поэтому посетителей трое.
+        visits = [guest_page('/about') for _ in range(3)]
+        hit = visits[-1]
+        check('the third guest gets a ready page', hit[1].get('x-page-cache') == 'hit', str(hit[1]))
+        check('it sets no cookies and has no token', hit[3] == [] and 'set-cookie' not in hit[1] and '_token' not in hit[2] and 'csrf' not in hit[2].lower())
+        check('the editor does not get ready pages', 'x-page-cache' not in page.request.get(BASE + '/about').headers)
+        page.goto(BASE + '/admin/pages')
+        page.locator('tr', has_text='About').get_by_role('link', name='Edit').click()
+        page.wait_for_load_state('networkidle')
+        title = page.locator('input[id$=title]').first
+        old = title.input_value()
+        title.fill('Changed for guests')
+        submit(page)
+        page.get_by_text('Saved').first.wait_for()
+        check('a change shows at once', '<h1>Changed for guests</h1>' in guest_page('/about')[2])
+        page.locator('input[id$=title]').first.fill(old)
+        submit(page)
+        page.wait_for_timeout(1500)
+        check('and so does the next one', f'<h1>{old}</h1>' in guest_page('/about')[2])
+
         check('sitemap.xml has the site addresses', all(f'<loc>{BASE}{path}</loc>' in page.request.get(BASE + '/sitemap.xml').text() for path in ('/blog/first-news', '/uz/biz-haqimizda')))
         for address, target in {'/blog/': '/blog', '/blog/?page=2': '/blog?page=2', '/%D0%BE/': '/%D0%BE'}.items():
             slash = page.request.get(BASE + address, max_redirects=0)

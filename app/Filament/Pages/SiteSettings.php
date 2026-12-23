@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Cms\Cache\PageCache;
 use App\Cms\Hooks;
 use App\Cms\Locales;
 use App\Cms\Mail\MailSettings;
@@ -126,6 +127,12 @@ class SiteSettings extends Page
                         ->helperText(__('revisions.limit_help'))
                         ->integer()->minValue(1)->maxValue(500)->placeholder('50'),
                 ]),
+            Section::make(__('admin.settings.speed'))
+                ->schema([
+                    Toggle::make('page_cache')
+                        ->label(__('admin.settings.page_cache'))
+                        ->helperText(__('admin.settings.page_cache_hint')),
+                ]),
             Section::make(__('admin.settings.proxy'))
                 ->description(fn () => app(TrustedProxies::class)->hint(request()))
                 ->schema([
@@ -171,15 +178,25 @@ class SiteSettings extends Page
     {
         $languages = app(Locales::class)->translations();
 
-        return $languages ? [
+        return [
+            Action::make('clearPages')
+                ->label(__('admin.settings.page_cache_clear'))
+                ->icon(Heroicon::OutlinedArrowPath)
+                ->color('gray')
+                ->visible(fn () => app(PageCache::class)->isEnabled())
+                ->action(function (): void {
+                    app(PageCache::class)->flush();
+                    Notification::make()->title(__('admin.settings.page_cache_cleared'))->success()->send();
+                }),
             ActionGroup::make(array_map(fn (string $locale, string $name) => Action::make('translate_'.$locale)
                 ->label($name)
                 ->url(TranslateSettings::getUrl(['locale' => $locale])), array_keys($languages), $languages))
                 ->label(__('languages.translations'))
                 ->icon(Heroicon::OutlinedLanguage)
                 ->color('gray')
-                ->button(),
-        ] : [];
+                ->button()
+                ->visible($languages !== []),
+        ];
     }
 
     public function save(): void

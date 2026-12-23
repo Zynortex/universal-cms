@@ -37,6 +37,15 @@ Cron is optional. It publishes drafts at the chosen time and repeats notificatio
 
 On some hosting plans `php` in cron is an old version. Use the full path from the panel, for example `/usr/local/bin/ea-php84`. The job works with `proc_open` disabled.
 
+## Ready pages
+
+**Settings → Keep ready pages for guests** is off after installation. When it is on, a page is put together once and the next guests get the ready file. This helps on slow hosting and when many visitors come at once.
+
+- Signed-in users always get a fresh page. So do pages with forms and search.
+- Any change in the admin panel updates the pages at once. After changing files over FTP, press **Clear the ready pages** or wait an hour.
+- The files are in `storage/framework/page-cache`, up to 5000 pages.
+- A ready page sets no cookies. Once a minute one visitor is served in the usual way: without cron this visit publishes scheduled drafts and repeats notifications.
+
 ## Cloudflare and other proxies
 
 Behind a proxy every request comes from the address of the proxy. The CMS then counts all visitors as one, and the limits that protect forms and the sign-in page block everybody at once. By default the CMS trusts no proxy, because anybody can send a header with a forged address. Set it up in **Site → Settings → Proxy**:
