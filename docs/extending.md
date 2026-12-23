@@ -116,6 +116,8 @@ Use **System → Modules** or `php artisan cms:module {list|enable|disable|unins
 
 ## Hooks
 
+The arguments of every hook and the rules of compatibility are in [The stable API](api-v1.md).
+
 | Hook | Type | Purpose |
 |---|---|---|
 | `front.resolve` | filter | answer a site address: `fn ($response, string $path) => $response ?? ...` |

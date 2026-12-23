@@ -44,7 +44,7 @@ class HtmlField extends FieldType
     /** Уже чистый HTML: в шаблоне темы его выводит обычное {{ $entry->field('body') }}. */
     public function value(mixed $stored, Field $field): mixed
     {
-        return is_string($stored) ? new HtmlString((string) cms_filter('content.html', app(HtmlCleaner::class)->clean($stored))) : null;
+        return is_string($stored) ? new HtmlString((string) cms_filter('content.html', app(HtmlCleaner::class)->clean($stored), null)) : null;
     }
 
     public function render(mixed $value, Field $field): string
