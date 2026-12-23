@@ -71,6 +71,8 @@ return [
         'from_module' => 'Bu turni “:module” moduli qo‘shgan. Avval modulni o‘chirib qo‘ying.',
         'home_count' => 'Bosh sahifadagi yangi yozuvlar',
         'home_count_hint' => '0: bu tur bosh sahifada ko‘rsatilmaydi.',
+        'texts' => 'Tashrif buyuruvchilar ko‘radigan matnlar',
+        'texts_hint' => 'Maydon nomlari, ro‘yxat variantlari va o‘lchov birliklari.',
     ],
     'fields' => [
         'title' => 'Maydonlar',

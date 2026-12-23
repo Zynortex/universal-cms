@@ -54,6 +54,12 @@ A link to a draft, to an entry with a future date or to a deleted entry gives no
 - **Many entries** are updated in portions. The page shows the progress; if it is closed, the work goes on when the page is opened again or with the next run of [cron](hosting.md). The site already reads all entries in the new kind, only filters by this field may miss entries that are still waiting.
 - A type that has entries cannot be deleted.
 
+## Several languages
+
+Texts of an entry, the name of the type, its labels, options and units are translated on the **Translations** pages, see [A site in several languages](languages.md). Numbers, pictures and links are the same in every language. Filters and sorting by a text field use the text of the main language.
+
+Changing the kind of a field changes its translations too. An exported type has no translations.
+
 ## Move a type to another site
 
 **Fields and data → Export to a file** saves the description of the type, without entries, in a JSON file. **Import** on the list of types reads it. Before anything is saved, the window shows what will change:

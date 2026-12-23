@@ -336,15 +336,21 @@ with sync_playwright() as p:
     forged = {'X-Forwarded-For': '203.0.113.7'}
     seen = seen_address('http://proxied.test', forged)
     check('an unknown proxy is not trusted', seen == ('127.0.0.1', '127.0.0.1'), seen)
-    page.goto(BASE + '/admin/settings')
-    page.wait_for_load_state('networkidle')
-    page.locator('textarea[id="form.proxy_addresses"]').fill('127.0.0.1')
-    submit(page)
-    page.get_by_text('Settings saved').first.wait_for()
+
+    def trust(addresses):
+        page.goto(BASE + '/admin/settings')
+        page.wait_for_load_state('networkidle')
+        page.locator('textarea[id="form.proxy_addresses"]').fill(addresses)
+        submit(page)
+        page.get_by_text('Settings saved').first.wait_for()
+
+    trust('127.0.0.1')
     seen = seen_address('http://proxied.test', forged)
     check('behind a known proxy the real address is seen, not the forged one', seen == (me, '127.0.0.1'), f'{seen}, expected {me}')
     seen = seen_address(BASE, forged)
     check('without a proxy the forged address is ignored', seen == (me, me), f'{seen}, expected {me}')
+    # Left in place, the setting would make the first check fail in the next run on the same stand.
+    trust('')
 
     status = report(BASE)
     browser.close()

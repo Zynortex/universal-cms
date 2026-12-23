@@ -72,4 +72,9 @@ class HtmlField extends FieldType
     {
         return false;
     }
+
+    public function isTranslatable(Field $field): bool
+    {
+        return true;
+    }
 }

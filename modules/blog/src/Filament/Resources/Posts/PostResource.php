@@ -16,6 +16,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
@@ -28,6 +29,7 @@ use Illuminate\Support\Str;
 use Modules\Blog\Filament\Resources\Posts\Pages\CreatePost;
 use Modules\Blog\Filament\Resources\Posts\Pages\EditPost;
 use Modules\Blog\Filament\Resources\Posts\Pages\ListPosts;
+use Modules\Blog\Filament\Resources\Posts\Pages\TranslatePost;
 use Modules\Blog\Models\Post;
 use UnitEnum;
 
@@ -71,14 +73,7 @@ class PostResource extends Resource
                         ->afterStateUpdated(fn (Set $set, ?string $state, string $operation) => $operation === 'create'
                             ? $set('slug', Str::slug((string) $state))
                             : null),
-                    Textarea::make('excerpt')
-                        ->label(__('blog::blog.posts.excerpt'))
-                        ->rows(3),
-                    RichEditor::make('body')
-                        ->label(__('blog::blog.posts.body'))
-                        ->fileAttachmentsDisk('uploads')
-                        ->fileAttachmentsDirectory('content')
-                        ->fileAttachmentsVisibility('public'),
+                    ...static::textFields(),
                 ])->columnSpan(2),
                 Group::make([
                     Section::make(__('blog::blog.posts.publishing'))->schema([
@@ -107,12 +102,47 @@ class PostResource extends Resource
                             ->directory('blog')
                             ->visibility('public'),
                     ]),
-                    Section::make('SEO')->schema([
-                        TextInput::make('meta_title')->label(__('blog::blog.posts.meta_title'))->maxLength(255),
-                        Textarea::make('meta_description')->label(__('blog::blog.posts.meta_description'))->rows(3)->maxLength(500),
-                    ])->collapsible(),
+                    static::seoSection(),
                 ]),
             ]);
+    }
+
+    /** @return array<int, Component> */
+    protected static function textFields(): array
+    {
+        return [
+            Textarea::make('excerpt')
+                ->label(__('blog::blog.posts.excerpt'))
+                ->rows(3),
+            RichEditor::make('body')
+                ->label(__('blog::blog.posts.body'))
+                ->fileAttachmentsDisk('uploads')
+                ->fileAttachmentsDirectory('content')
+                ->fileAttachmentsVisibility('public'),
+        ];
+    }
+
+    protected static function seoSection(): Section
+    {
+        return Section::make('SEO')->schema([
+            TextInput::make('meta_title')->label(__('blog::blog.posts.meta_title'))->maxLength(255),
+            Textarea::make('meta_description')->label(__('blog::blog.posts.meta_description'))->rows(3)->maxLength(500),
+        ])->collapsible();
+    }
+
+    /** @return array<int, Component> */
+    public static function translationForm(Post $record): array
+    {
+        return [
+            TextInput::make('title')->label(__('blog::blog.posts.title'))->required()->maxLength(255),
+            ...static::textFields(),
+        ];
+    }
+
+    /** @return array<int, Component> */
+    public static function translationAside(Post $record): array
+    {
+        return [static::seoSection()];
     }
 
     public static function table(Table $table): Table
@@ -154,6 +184,7 @@ class PostResource extends Resource
             'index' => ListPosts::route('/'),
             'create' => CreatePost::route('/create'),
             'edit' => EditPost::route('/{record}/edit'),
+            'translate' => TranslatePost::route('/{record}/translate/{locale}'),
         ];
     }
 }

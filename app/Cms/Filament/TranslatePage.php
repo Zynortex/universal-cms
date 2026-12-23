@@ -46,7 +46,7 @@ abstract class TranslatePage extends Page
 
         $translation = $this->translation();
         $values = $this->translatableRecord()->translationFormData($translation);
-        $this->form->fill($values + ['status' => $translation->status ?? 'draft']);
+        $this->form->fill($values + ['status' => $translation->status ?? $this->translatableRecord()->defaultTranslationStatus()]);
     }
 
     protected function authorizeAccess(): void

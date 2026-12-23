@@ -28,6 +28,7 @@ use Modules\Content\FieldTypes;
 use Modules\Content\Filament\Resources\ContentTypes\Pages\CreateContentType;
 use Modules\Content\Filament\Resources\ContentTypes\Pages\EditContentType;
 use Modules\Content\Filament\Resources\ContentTypes\Pages\ListContentTypes;
+use Modules\Content\Filament\Resources\ContentTypes\Pages\TranslateContentType;
 use Modules\Content\Models\ContentType;
 use Modules\Content\TypeSchema;
 use UnitEnum;
@@ -235,6 +236,26 @@ class ContentTypeResource extends Resource
         return $kind !== null && $kind->indexColumn() !== null && ! $kind->isAlwaysIndexed();
     }
 
+    /** @return array<int, Component> */
+    public static function translationForm(ContentType $record): array
+    {
+        return [
+            TextInput::make('title')->label(__('content::content.types.title'))->required()->maxLength(255),
+            TextInput::make('singular')->label(__('content::content.types.singular'))->required()->maxLength(255),
+            Section::make(__('content::content.types.texts'))
+                ->description(__('content::content.types.texts_hint'))
+                ->statePath('texts')
+                ->columns(2)
+                ->schema(array_map(fn (string $path, string $text) => TextInput::make($path)->label($text)->maxLength(255), array_keys($record->texts()), $record->texts())),
+        ];
+    }
+
+    /** @return array<int, Component> */
+    public static function translationAside(ContentType $record): array
+    {
+        return [];
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -254,6 +275,7 @@ class ContentTypeResource extends Resource
             'index' => ListContentTypes::route('/'),
             'create' => CreateContentType::route('/create'),
             'edit' => EditContentType::route('/{record}/edit'),
+            'translate' => TranslateContentType::route('/{record}/translate/{locale}'),
         ];
     }
 }

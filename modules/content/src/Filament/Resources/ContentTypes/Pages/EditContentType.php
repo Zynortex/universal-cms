@@ -2,6 +2,7 @@
 
 namespace Modules\Content\Filament\Resources\ContentTypes\Pages;
 
+use App\Cms\Filament\TranslatesRecord;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -27,7 +28,7 @@ use Modules\Content\TypeTransfer;
 
 class EditContentType extends EditRecord
 {
-    use ChecksSchema;
+    use ChecksSchema, TranslatesRecord;
 
     protected static string $resource = ContentTypeResource::class;
 
@@ -161,6 +162,7 @@ class EditContentType extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            ...$this->translationActions(),
             ActionGroup::make([
                 $this->convertAction(),
                 $this->hiddenFieldAction('restore')
