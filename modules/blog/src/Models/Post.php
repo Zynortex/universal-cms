@@ -2,6 +2,7 @@
 
 namespace Modules\Blog\Models;
 
+use App\Cms\Content\CleanHtml;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -24,7 +25,10 @@ class Post extends Model
 
     protected function casts(): array
     {
-        return ['published_at' => 'datetime'];
+        return [
+            'body' => CleanHtml::class,
+            'published_at' => 'datetime',
+        ];
     }
 
     protected static function booted(): void

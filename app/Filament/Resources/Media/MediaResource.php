@@ -43,9 +43,9 @@ class MediaResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
-    /** Разрешённые типы файлов: исполняемые файлы на сайт загрузить нельзя. */
+    /** Разрешённые типы файлов: исполняемые файлы и SVG на сайт загрузить нельзя. */
     protected const ACCEPTED_TYPES = [
-        'image/*', 'video/*', 'audio/*',
+        ...Media::IMAGE_TYPES, 'video/*', 'audio/*',
         'application/pdf', 'text/plain', 'text/csv',
         'application/zip', 'application/x-zip-compressed',
         'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

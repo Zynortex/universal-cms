@@ -2,6 +2,7 @@
 
 namespace Modules\Pages\Models;
 
+use App\Cms\Content\CleanHtml;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -13,6 +14,11 @@ class Page extends Model
     ];
 
     protected $fillable = ['title', 'slug', 'body', 'status', 'meta_title', 'meta_description'];
+
+    protected function casts(): array
+    {
+        return ['body' => CleanHtml::class];
+    }
 
     public function scopePublished(Builder $query): void
     {

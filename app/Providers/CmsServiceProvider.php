@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Cms\Content\HtmlCleaner;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleManager;
 use App\Cms\Permissions;
@@ -19,6 +20,7 @@ class CmsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Hooks::class);
+        $this->app->singleton(HtmlCleaner::class);
         $this->app->singleton(Settings::class);
         $this->app->singleton(Permissions::class);
 
