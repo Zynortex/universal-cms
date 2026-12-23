@@ -3,6 +3,7 @@
 use App\Cms\Content\Links;
 use App\Cms\Hooks;
 use App\Cms\Settings;
+use App\Cms\Subfolder;
 use App\Cms\Themes\ThemeManager;
 use App\Models\Menu;
 
@@ -27,7 +28,7 @@ if (! function_exists('cms_menu')) {
         $clean = function (array $items) use (&$clean): array {
             return array_map(fn (array $item) => [
                 ...$item,
-                'url' => Links::isSafe((string) ($item['url'] ?? '')) ? ($item['url'] ?? '') : '#',
+                'url' => Links::isSafe((string) ($item['url'] ?? '')) ? Subfolder::link((string) ($item['url'] ?? '')) : '#',
                 'children' => $clean($item['children'] ?? []),
             ], $items);
         };

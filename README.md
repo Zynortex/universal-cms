@@ -44,6 +44,8 @@ This is a demo for your own computer only. `docker compose stop` keeps the data,
 3. Point the domain to the `public/` folder. If your hosting does not allow that, point it to the CMS folder: the `.htaccess` file there redirects requests to `public/`.
 4. Create a database in the hosting control panel and open the site. The installer checks the hosting, then asks for the database and your account.
 
+The CMS also works in a subfolder (`example.com/cms`). Tested layouts, limits and known problems are in [Shared hosting](docs/hosting.md).
+
 On a VPS you can fill in `DB_*` in `.env` and run `php artisan cms:install` instead.
 
 **Requirements**

@@ -9,11 +9,13 @@ use App\Cms\Modules\ModuleManager;
 use App\Cms\Permissions;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
+use App\Cms\UploadLimit;
 use App\Filament\AdminNavigation;
 use App\Filament\Editor\VideoBlock;
 use App\Filament\Editor\VideoBlockExtension;
 use App\Http\Controllers\FrontController;
 use App\Models\User;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TipTapExtensions\CustomBlockExtension;
 use Filament\Navigation\NavigationManager;
@@ -63,7 +65,11 @@ class CmsServiceProvider extends ServiceProvider
         // Повторно, потому что Carbon при загрузке выставляет свой язык сам.
         $this->app->make(Locales::class)->apply();
 
-        RichEditor::configureUsing(fn (RichEditor $editor) => $editor->customBlocks([VideoBlock::class]));
+        RichEditor::configureUsing(fn (RichEditor $editor) => $editor
+            ->customBlocks([VideoBlock::class])
+            ->fileAttachmentsMaxSize(UploadLimit::kilobytes()));
+
+        FileUpload::configureUsing(fn (FileUpload $upload) => $upload->maxSize(UploadLimit::kilobytes()));
 
         $themes = $this->app->make(ThemeManager::class);
         View::addNamespace('theme', $themes->viewPaths());

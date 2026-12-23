@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Cms\Modules\Module;
 use App\Cms\Modules\ModuleManager;
+use App\Cms\UploadLimit;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -130,6 +131,7 @@ class Modules extends Page implements HasTable
                             ->disk('local')
                             ->directory('module-uploads')
                             ->acceptedFileTypes(['application/zip', 'application/x-zip-compressed'])
+                            ->helperText(UploadLimit::hint())
                             ->required(),
                     ])
                     ->action(function (array $data) {

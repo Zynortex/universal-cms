@@ -1,0 +1,60 @@
+# Shared hosting
+
+Universal CMS is made for ordinary PHP hosting: upload a zip, open the site, fill in one form. This page lists what the hosting must provide, what has been tested and what to watch out for.
+
+## Requirements
+
+- Apache or LiteSpeed with `mod_rewrite` and `.htaccess` files allowed (`AllowOverride All`). cPanel, ISPmanager, DirectAdmin and Plesk accounts usually have both. `mod_headers` is recommended.
+- PHP 8.4.1+ with pdo, pdo_mysql or pdo_sqlite, mbstring, openssl, tokenizer, xml, ctype, json, fileinfo, zip and intl. `gd` is optional.
+- MySQL 8+ or MariaDB 10.6+, or SQLite for a small site.
+- `memory_limit` of 128 MB and `max_execution_time` of 30 seconds are enough.
+- The folders `storage`, `bootstrap/cache`, `modules`, `themes`, `public` and the file `.env` must be writable. On most hosting they already are.
+
+SSH, Composer, Node.js, Redis, cron and a queue worker are not needed. Functions such as `exec`, `shell_exec`, `proc_open` and `symlink` may be disabled.
+
+## Installation
+
+1. Upload `universal-cms-<version>.zip` and extract it with the file manager.
+2. Choose one of the three layouts below.
+3. Create a database in the control panel.
+4. Open the site. The installer checks the hosting and asks for the database and your account.
+
+| Layout | The domain points to | Address |
+|---|---|---|
+| Public folder (best) | `universal-cms/public` | `https://example.com` |
+| CMS folder | `universal-cms` | `https://example.com` |
+| Subfolder | the folder above, with the CMS in `cms` | `https://example.com/cms` |
+
+In the second and third layouts the `.htaccess` file in the CMS folder sends every request to `public/`. Choose the first layout if the control panel lets you: then the code and `.env` are outside the web folder altogether.
+
+## What has been tested
+
+`scripts/test-hosting.sh` builds a copy of a cheap hosting account in Docker and goes through the whole path in a real browser, in all three layouts:
+
+- Apache 2.4 with PHP 8.4 as a module, MySQL 8 on another server;
+- `memory_limit` 128M, `max_execution_time` 30, uploads up to 2 MB (the PHP default), `exec`, `shell_exec`, `system`, `passthru`, `proc_open`, `popen`, `symlink` and `link` disabled;
+- the zip is extracted, everything else is done in the browser: the installer, signing in, a post with a cover, a picture in the media library, a module from a zip that is then enabled and disabled, menu links, `sitemap.xml`;
+- `.env`, `storage`, `vendor`, `config`, `composer.json`, module sources, logs and sessions cannot be downloaded, also with tricks like `/public/%2e%2e/.env`;
+- PHP files placed in `public/uploads` do not run, whatever their extension;
+- without `mod_rewrite` the site does not open, but its files stay closed too.
+
+The heaviest admin pages take up to 48 MB of memory without OPcache and 17 MB with it.
+
+To repeat the test:
+
+```bash
+scripts/build-release.sh
+scripts/test-hosting.sh
+```
+
+The detailed logs are in `build/hosting-*.log`. Stop the containers with `docker compose -f docker/hosting/compose.yml stop`.
+
+## Known limitations
+
+- **nginx without Apache ignores `.htaccess`.** The CMS has not been tested there. The domain must point to `public/`, every request without a real file must go to `public/index.php`, and the server itself must refuse to run PHP in `public/uploads`. Never point nginx to the CMS folder: `.env` would be open to everyone. nginx in front of Apache, the usual setup on hosting, is fine.
+- **Apache with `AllowOverride None` or without `mod_rewrite`** does not work. Ask the hosting support to turn them on.
+- **PHP-FPM, CGI and LiteSpeed** have not been tested separately; the test uses the Apache module.
+- **Links inside texts.** In a subfolder, menu links get the folder automatically, but a link typed into an article as `/about` leads to the root of the domain. Write the full address or `/cms/about`.
+- **Upload size** depends on `upload_max_filesize` and `post_max_size` of the hosting. The admin panel shows the current limit. The CMS itself accepts files up to 12 MB.
+- **Moving to another address.** Set `APP_URL` in `.env`, and `SESSION_PATH` if the subfolder changes. Pictures already inserted into texts keep the old address.
+- **robots.txt in a subfolder** is not read by search engines: they only look at the root of the domain.

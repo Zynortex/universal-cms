@@ -73,6 +73,8 @@ class InstallController
             'APP_ENV' => 'production',
             'APP_DEBUG' => false,
             'SESSION_COOKIE' => config('session.cookie'),
+            // Две CMS в разных папках одного домена не должны делить вход в админку.
+            'SESSION_PATH' => $request->getBasePath() ?: '/',
         ]);
 
         Installer::markInstalled();

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Media;
 
 use App\Cms\Filament\ChecksPermission;
+use App\Cms\UploadLimit;
 use App\Filament\Resources\Media\Pages\CreateMedia;
 use App\Filament\Resources\Media\Pages\EditMedia;
 use App\Filament\Resources\Media\Pages\ListMedia;
@@ -70,7 +71,7 @@ class MediaResource extends Resource
                     ->visibility('public')
                     ->storeFileNamesIn('name')
                     ->acceptedFileTypes(static::ACCEPTED_TYPES)
-                    ->maxSize(20 * 1024)
+                    ->helperText(UploadLimit::hint())
                     ->required()
                     ->columnSpanFull(),
                 TextInput::make('alt')
