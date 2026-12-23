@@ -2,6 +2,7 @@
 
 namespace App\Cms\Content;
 
+use App\Cms\Locales;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -62,11 +63,22 @@ class SearchQuery
         $sqlite = $query->getConnection()->getDriverName() === 'sqlite' && $this->prepareSqlite($query->getConnection());
         $grammar = $query->getQuery()->getGrammar();
 
+        $model = $query->getModel();
+        // На другом языке слова ищем в переводах, а какие записи показывать, решает исходный запрос.
+        $translated = in_array(Translatable::class, class_uses_recursive($model), true) && app(Locales::class)->isTranslated();
+
+        if ($translated) {
+            $columns = ['title', 'search_text'];
+            $source = $model::translationsOf();
+        } else {
+            $source = $query;
+        }
+
         foreach ($this->words as $word) {
             // Знаки, которые в HTML записываются иначе (& и &amp;), и любой апостроф заменяем подстановкой: точно проверим ниже.
             $like = '%'.strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_', '&' => '%', '<' => '%', '>' => '%', '"' => '%', "'" => '%']).'%';
 
-            $query->where(function (Builder $any) use ($columns, $like, $sqlite, $grammar): void {
+            $source->where(function (Builder $any) use ($columns, $like, $sqlite, $grammar): void {
                 foreach ($columns as $column) {
                     $name = $grammar->wrap($column);
                     $any->orWhereRaw(($sqlite ? "cms_fold({$name})" : $name)." like ? escape '!'", [$like]);
@@ -74,12 +86,24 @@ class SearchQuery
             });
         }
 
-        $key = $query->getModel()->getKeyName();
+        if ($translated) {
+            $query->whereIn($model->getQualifiedKeyName(), $source->select('translatable_id'));
+        }
+
+        $key = $model->getKeyName();
 
         return (clone $query)->limit($limit)->pluck($query->getModel()->getQualifiedKeyName())
             ->chunk(self::CHUNK)
-            ->flatMap(function (Collection $ids) use ($query, $key, $columns): Collection {
+            ->flatMap(function (Collection $ids) use ($query, $key, $columns, $model, $translated): Collection {
                 $models = $query->getModel()->newQuery()->with($query->getEagerLoads())->findMany($ids)->keyBy($key);
+
+                if ($translated) {
+                    $texts = $model::translationsOf()->whereIn('translatable_id', $ids)->get()->keyBy('translatable_id');
+                    $model::localizeAll($models);
+
+                    return $ids->map(fn ($id) => $models->get($id))
+                        ->filter(fn (?Model $found) => $found && $this->matches($texts[$found->getKey()]->title.' '.$texts[$found->getKey()]->search_text));
+                }
 
                 return $ids->map(fn ($id) => $models->get($id))
                     ->filter()

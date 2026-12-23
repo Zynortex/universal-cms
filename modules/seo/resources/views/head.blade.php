@@ -1,4 +1,12 @@
 <link rel="canonical" href="{{ $meta['url'] }}">
+@if (count($alternates = $meta['alternates'] ?? []) > 1)
+@foreach ($alternates as $locale => $url)
+<link rel="alternate" hreflang="{{ $locale }}" href="{{ $url }}">
+@endforeach
+@if ($main = $alternates[app(\App\Cms\Locales::class)->default()] ?? null)
+<link rel="alternate" hreflang="x-default" href="{{ $main }}">
+@endif
+@endif
 <meta property="og:type" content="{{ $meta['type'] }}">
 <meta property="og:site_name" content="{{ cms_setting('site_name') }}">
 <meta property="og:locale" content="{{ ['en' => 'en_US', 'ru' => 'ru_RU', 'uz' => 'uz_UZ'][app()->getLocale()] ?? app()->getLocale() }}">

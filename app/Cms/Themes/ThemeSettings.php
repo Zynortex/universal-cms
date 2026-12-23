@@ -47,14 +47,37 @@ class ThemeSettings
         return $field ? $this->value($field, is_array($values) ? $values[$name] ?? null : null) : null;
     }
 
-    /** @return array<int, Section> поля активной темы для страницы настроек */
-    public function components(): array
+    /**
+     * Поля активной темы для страницы настроек. translation: те же поля для другого языка. Картинки у языков общие,
+     * а в пустом поле видно, что останется на сайте.
+     *
+     * @return array<int, Section>
+     */
+    public function components(bool $translation = false): array
     {
-        return array_map(fn (array $section) => Section::make($section['title'])
-            ->description($section['description'] ?? null)
-            ->statePath($this->key())
-            ->collapsible()
-            ->schema(array_map($this->component(...), $section['fields'])), $this->sections());
+        $values = $this->settings->get($this->key());
+        $sections = [];
+
+        foreach ($this->sections() as $section) {
+            $fields = $translation ? array_filter($section['fields'], fn (array $field) => $field['type'] !== 'image') : $section['fields'];
+
+            if ($fields) {
+                $sections[] = Section::make($section['title'])
+                    ->description($section['description'] ?? null)
+                    ->statePath($this->key())
+                    ->collapsible()
+                    ->schema(array_map(function (array $field) use ($translation, $values): Component {
+                        $component = $this->component($field);
+                        $value = is_array($values) ? $values[$field['name']] ?? null : null;
+
+                        return $translation && is_string($value) && ($component instanceof TextInput || $component instanceof Textarea)
+                            ? $component->placeholder($value)
+                            : $component;
+                    }, array_values($fields)));
+            }
+        }
+
+        return $sections;
     }
 
     /** @return array<int, array{title: string, fields: array<int, array<string, mixed>>}> */

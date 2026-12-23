@@ -12,6 +12,8 @@ use App\Cms\TrustedProxies;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -22,6 +24,7 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Arr;
@@ -81,7 +84,24 @@ class SiteSettings extends Page
                         ->label(__('admin.settings.locale'))
                         ->helperText(__('admin.settings.locale_hint'))
                         ->options(fn () => app(Locales::class)->all())
+                        ->live()
+                        ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
+                            if ($value !== app(Locales::class)->default() && app(Locales::class)->hasTranslations()) {
+                                $fail(__('languages.main_fixed'));
+                            }
+                        })
                         ->required(),
+                    CheckboxList::make('languages')
+                        ->label(__('languages.extra'))
+                        ->helperText(__('languages.extra_hint'))
+                        ->options(fn (Get $get) => array_diff_key(app(Locales::class)->all(), [(string) $get('locale') => 1]))
+                        ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
+                            foreach (array_diff((array) $value, array_keys(app(Locales::class)->languages())) as $locale) {
+                                if ($taken = app(Locales::class)->takenBy($locale)) {
+                                    $fail(__('languages.address_taken', ['address' => $taken]));
+                                }
+                            }
+                        }),
                 ]),
             Section::make(__('admin.settings.appearance'))
                 ->schema([
@@ -134,10 +154,25 @@ class SiteSettings extends Page
         ]);
     }
 
+    protected function getHeaderActions(): array
+    {
+        $languages = app(Locales::class)->translations();
+
+        return $languages ? [
+            ActionGroup::make(array_map(fn (string $locale, string $name) => Action::make('translate_'.$locale)
+                ->label($name)
+                ->url(TranslateSettings::getUrl(['locale' => $locale])), array_keys($languages), $languages))
+                ->label(__('languages.translations'))
+                ->icon(Heroicon::OutlinedLanguage)
+                ->color('gray')
+                ->button(),
+        ] : [];
+    }
+
     public function save(): void
     {
         $locales = app(Locales::class);
-        $previous = [$locales->current(), app(ThemeManager::class)->active()];
+        $previous = [$locales->languages(), app(ThemeManager::class)->active()];
 
         app(Settings::class)->set($this->form->getState());
         $locales->apply();
@@ -145,7 +180,7 @@ class SiteSettings extends Page
         Notification::make()->title(__('admin.settings.saved'))->success()->send();
 
         // Подписи страницы уже выведены на прежнем языке, а поля принадлежат прежней теме, поэтому открываем её заново.
-        if ([$locales->current(), app(ThemeManager::class)->active()] !== $previous) {
+        if ([$locales->languages(), app(ThemeManager::class)->active()] !== $previous) {
             $this->redirect(static::getUrl());
         }
     }

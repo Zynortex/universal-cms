@@ -30,9 +30,9 @@ class Subfolder
         return $server;
     }
 
-    /** Добавляет папку сайта к ссылке от корня: в меню хранится "/blog", а открыть нужно "/cms/blog". */
+    /** Добавляет папку сайта и язык к ссылке от корня: в меню хранится "/blog", а открыть нужно "/cms/uz/blog". */
     public static function link(string $url): string
     {
-        return str_starts_with($url, '/') && ! str_starts_with($url, '//') ? request()->getBasePath().$url : $url;
+        return str_starts_with($url, '/') && ! str_starts_with($url, '//') ? request()->getBasePath().(app(Locales::class)->path($url) ?: '/') : $url;
     }
 }

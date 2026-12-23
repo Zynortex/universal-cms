@@ -3,6 +3,8 @@
 namespace Tests;
 
 use App\Cms\Settings;
+use App\Cms\Themes\ThemeManager;
+use App\Cms\Themes\ThemeSettings;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Application;
@@ -55,5 +57,19 @@ abstract class TestCase extends BaseTestCase
     protected function setting(array $values): void
     {
         app(Settings::class)->set($values);
+    }
+
+    /** Включает тему с её текстами. */
+    protected function useTheme(string $theme, array $values = []): void
+    {
+        $this->setting(['theme' => $theme, 'theme_'.$theme => $values]);
+        // Шаблоны темы подключаются при запуске сайта, поэтому запускаем его заново.
+        app()->forgetInstance(ThemeSettings::class);
+        app('view')->getFinder()->flush();
+        app('view')->replaceNamespace('theme', app(ThemeManager::class)->viewPaths());
+
+        foreach (app(ThemeManager::class)->langPaths() as $namespace => $path) {
+            app('translator')->addNamespace($namespace, $path);
+        }
     }
 }
