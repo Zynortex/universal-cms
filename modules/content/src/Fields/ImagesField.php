@@ -141,4 +141,11 @@ class ImagesField extends FieldType
     {
         return false;
     }
+
+    public function describe(mixed $stored, Field $field): string
+    {
+        $names = Media::query()->whereKey(self::ids($stored))->pluck('name', 'id');
+
+        return implode("\n", array_map(fn (int $id) => $names[$id] ?? '#'.$id, self::ids($stored)));
+    }
 }

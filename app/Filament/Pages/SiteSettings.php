@@ -113,6 +113,13 @@ class SiteSettings extends Page
                         ->required(),
                 ]),
             ...app(ThemeSettings::class)->components(),
+            Section::make(__('revisions.versions'))
+                ->schema([
+                    TextInput::make('revisions_limit')
+                        ->label(__('revisions.limit'))
+                        ->helperText(__('revisions.limit_help'))
+                        ->integer()->minValue(1)->maxValue(500)->placeholder('50'),
+                ]),
             Section::make(__('admin.settings.proxy'))
                 ->description(fn () => app(TrustedProxies::class)->hint(request()))
                 ->schema([

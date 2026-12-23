@@ -2,6 +2,7 @@
 
 namespace Modules\Content\Filament\Resources\Entries\Pages;
 
+use App\Cms\Filament\HasHistory;
 use App\Cms\Filament\TranslatesRecord;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -12,13 +13,14 @@ use Modules\Content\Models\Entry;
 
 class EditEntry extends EditRecord
 {
-    use TranslatesRecord;
+    use HasHistory, TranslatesRecord;
 
     protected static string $resource = EntryResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
+            ...$this->historyActions(),
             ...$this->translationActions(),
             Action::make('open')
                 ->label(__('content::content.entries.view'))

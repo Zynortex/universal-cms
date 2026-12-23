@@ -1,0 +1,30 @@
+<?php
+
+return [
+    'history' => 'History',
+    'title' => 'History: :title',
+    'versions' => 'Versions',
+    'changes' => 'What changed',
+    'old' => 'Before',
+    'new' => 'After',
+    'show' => 'Show changes',
+    'current' => 'now',
+    'nothing_before' => 'nothing: this is the first version',
+    'formatting' => 'Formatting, links or pictures changed. The text is the same.',
+    'same' => 'These versions are the same.',
+    'empty' => 'No versions yet.',
+    'system' => 'the system',
+    'restore' => 'Restore this version',
+    'restore_hint' => 'The content becomes as it was in this version. The status and the date of publication stay as they are now. You can undo it: the present version stays in the history.',
+    'restored' => 'The version is restored',
+    'skipped' => 'Not restored: :fields. The address is taken by another entry, or the kind of the field has changed.',
+    'limit' => 'Versions to keep',
+    'limit_help' => 'For each page or entry in each language. The oldest are deleted when a new one is saved.',
+    'limit_hint' => 'The site keeps the last :count.',
+    'reasons' => [
+        'before' => 'Before the history began',
+        'created' => 'Created',
+        'saved' => 'Changed',
+        'restored' => 'An earlier version restored',
+    ],
+];

@@ -48,4 +48,9 @@ class ToggleField extends FieldType
     {
         return [(int) (bool) $stored];
     }
+
+    public function describe(mixed $stored, Field $field): string
+    {
+        return __('content::content.'.($stored ? 'yes' : 'no'));
+    }
 }

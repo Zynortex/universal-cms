@@ -206,4 +206,19 @@ class RepeaterField extends FieldType
 
         return is_array($stored) ? array_map(fn (array $row) => ($texts[$row[self::ROW] ?? ''] ?? []) + $row, $stored) : null;
     }
+
+    public function describe(mixed $stored, Field $field): string
+    {
+        $lines = [];
+
+        foreach (is_array($stored) ? array_values($stored) : [] as $number => $row) {
+            foreach ($this->fields($field) as $key => $nested) {
+                if (isset($row[$key])) {
+                    $lines[] = ($number + 1).'. '.$nested->label.': '.str_replace("\n", ' ', $nested->kind()->describe($row[$key], $nested));
+                }
+            }
+        }
+
+        return implode("\n", $lines);
+    }
 }

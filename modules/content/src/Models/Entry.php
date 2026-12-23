@@ -2,15 +2,18 @@
 
 namespace Modules\Content\Models;
 
+use App\Cms\Content\HasRevisions;
 use App\Cms\Content\Translatable;
 use App\Cms\Hooks;
 use App\Models\Media;
+use App\Models\Revision;
 use App\Models\Translation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Content\Field;
@@ -27,7 +30,11 @@ use Modules\Content\Types;
  */
 class Entry extends Model
 {
-    use Translatable;
+    use HasRevisions, Translatable {
+        describeRevision as protected describeOwnFields;
+        restorable as protected restorableFields;
+        revisionText as protected fieldText;
+    }
 
     protected $table = 'content_entries';
 
@@ -339,6 +346,80 @@ class Entry extends Model
         $copy->localize(new Translation(['data' => $data]));
 
         return (string) $copy->searchText();
+    }
+
+    public function revisable(): array
+    {
+        return array_map(fn (string $key) => __('content::content.entries.'.$key), array_combine($keys = ['title', 'slug', 'status', 'published_at', 'meta_title', 'meta_description'], $keys))
+            + ['data' => __('content::content.types.fields')];
+    }
+
+    public function revisionLabels(): array
+    {
+        $labels = array_map(fn (Field $field) => $field->label, $this->contentType()?->activeFields() ?? []);
+
+        return Arr::except($this->revisable(), 'data') + Arr::prependKeysWith($labels, 'data.');
+    }
+
+    /** Виды полей на момент снимка: число, которое потом стало текстом, нельзя вернуть как есть. */
+    protected function revisionContext(): array
+    {
+        return ['kinds' => array_map(fn (Field $field) => $field->type, $this->contentType()?->activeFields() ?? [])];
+    }
+
+    public function describeRevision(array $data): array
+    {
+        $rows = $this->describeOwnFields(Arr::except($data, 'data'));
+
+        foreach ($this->contentType()?->activeFields() ?? [] as $key => $field) {
+            $value = $data['data'][$key] ?? null;
+
+            if ($value !== null) {
+                // Снимок сделан, когда поле было другого вида: показываем как есть.
+                $text = ($data['kinds'][$key] ?? $field->type) === $field->type ? $field->kind()->describe($value, $field) : (is_scalar($value) ? (string) $value : '');
+                $rows['data.'.$key] = ['label' => $field->label, 'text' => $text, 'source' => $value];
+            }
+        }
+
+        return $rows;
+    }
+
+    protected function revisionText(string $key, mixed $value): string
+    {
+        return $key === 'published_at' && $value !== null ? Carbon::parse($value)->translatedFormat(__('admin.formats.datetime')) : $this->fieldText($key, $value);
+    }
+
+    protected function restorable(Revision $revision): array
+    {
+        [$data, $skipped] = $this->restorableFields($revision);
+        $old = $revision->data['data'] ?? [];
+        $kinds = $revision->data['kinds'] ?? [];
+        // Поля, которых в той версии ещё не было, остаются как сейчас.
+        $data['data'] = $revision->locale === '' ? $this->data ?? [] : [];
+
+        foreach ($this->contentType()?->activeFields() ?? [] as $key => $field) {
+            if (! isset($kinds[$key])) {
+                continue;
+            }
+
+            if ($kinds[$key] !== $field->type) {
+                isset($old[$key]) && $skipped[] = $field->label;
+            } elseif ($revision->locale === '') {
+                $data['data'][$key] = $old[$key] ?? null;
+            } elseif (array_key_exists($key, $old)) {
+                $data['data'][$key] = $old[$key];
+            }
+        }
+
+        return [$data, $skipped];
+    }
+
+    /** Другая запись этого же типа с таким адресом. */
+    public function isAddressTaken(string $slug, string $locale = ''): bool
+    {
+        return $locale === ''
+            ? static::query()->ofType((string) $this->type)->where('slug', $slug)->whereKeyNot($this->getKey())->exists()
+            : $this->translatedSlugTaken($locale, $slug);
     }
 
     /** Перестраивает переводы вместе с записью, когда меняется тип. */

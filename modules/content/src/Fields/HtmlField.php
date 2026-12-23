@@ -4,6 +4,7 @@ namespace Modules\Content\Fields;
 
 use App\Cms\Content\HtmlCleaner;
 use App\Cms\Content\SearchQuery;
+use App\Cms\Content\TextDiff;
 use Filament\Forms\Components\Field as FormField;
 use Filament\Forms\Components\RichEditor;
 use Illuminate\Support\HtmlString;
@@ -76,5 +77,10 @@ class HtmlField extends FieldType
     public function isTranslatable(Field $field): bool
     {
         return true;
+    }
+
+    public function describe(mixed $stored, Field $field): string
+    {
+        return is_string($stored) ? TextDiff::fromHtml($stored) : '';
     }
 }

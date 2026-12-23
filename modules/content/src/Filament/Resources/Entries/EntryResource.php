@@ -32,6 +32,7 @@ use Modules\Content\Fields\SelectField;
 use Modules\Content\Fields\ToggleField;
 use Modules\Content\Filament\Resources\Entries\Pages\CreateEntry;
 use Modules\Content\Filament\Resources\Entries\Pages\EditEntry;
+use Modules\Content\Filament\Resources\Entries\Pages\EntryHistory;
 use Modules\Content\Filament\Resources\Entries\Pages\ListEntries;
 use Modules\Content\Filament\Resources\Entries\Pages\TranslateEntry;
 use Modules\Content\Models\ContentType;
@@ -264,6 +265,7 @@ class EntryResource extends Resource
             'create' => CreateEntry::route('/create'),
             'edit' => EditEntry::route('/{record}/edit'),
             'translate' => TranslateEntry::route('/{record}/translate/{locale}'),
+            'history' => EntryHistory::route('/{record}/history/{locale?}'),
         ];
     }
 }

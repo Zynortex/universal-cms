@@ -26,6 +26,7 @@ use Illuminate\Support\Str;
 use Modules\Pages\Filament\Resources\Pages\Pages\CreatePage;
 use Modules\Pages\Filament\Resources\Pages\Pages\EditPage;
 use Modules\Pages\Filament\Resources\Pages\Pages\ListPages;
+use Modules\Pages\Filament\Resources\Pages\Pages\PageHistory;
 use Modules\Pages\Filament\Resources\Pages\Pages\TranslateSitePage;
 use Modules\Pages\Models\Page;
 use UnitEnum;
@@ -167,6 +168,7 @@ class PageResource extends Resource
             'create' => CreatePage::route('/create'),
             'edit' => EditPage::route('/{record}/edit'),
             'translate' => TranslateSitePage::route('/{record}/translate/{locale}'),
+            'history' => PageHistory::route('/{record}/history/{locale?}'),
         ];
     }
 }
