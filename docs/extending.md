@@ -126,6 +126,8 @@ Use **System → Modules** or `php artisan cms:module {list|enable|disable|unins
 | `theme.head` | filter | add tags to the `<head>` of every page: `fn (string $html, array $meta) => $html.'<meta …>'` |
 | `admin.resources` | filter | add Filament resources that depend on data, not on files. The admin panel is put together before `bootModule()` runs, so add the filter in `registerModule()` |
 | `content-types.fields` | filter | add a kind of field for [content types](content-types.md#a-new-kind-of-field) |
+| `translation.saved`, `translation.deleted` | events | react to translations: `fn (Model $record, Translation $translation) => ...` |
+| `site.alternates` | filter | addresses of the open page in other languages, language => address: `fn (array $urls, Request $request) => $urls` |
 | `entry.saving`, `entry.saved`, `entry.deleted` | events | react to entries of content types: `fn (Entry $entry) => ...`. `entry.saved` comes after everything is written to the database |
 | `admin.settings.fields` | filter | add fields to the settings page |
 | `permissions` | filter | change the list of permissions |
@@ -184,6 +186,10 @@ A theme can show the search box with `@includeIf('search::form')`: it appears wh
 
 Missing templates are taken from the `default` theme. `lang/{locale}.json` translates the texts of `theme.json`, just as it does for modules. Template helpers: `cms_setting()`, `cms_menu('main')`, [`cms_entries('event')`](content-types.md#lists-of-entries), `cms_filter()`, `theme_asset()`, `theme_setting()`.
 
-## Interface languages
+## Languages
+
+A site can have pages in several languages, see [A site in several languages](languages.md). It also explains how to make a model of a module translatable.
+
+### Interface languages
 
 The list is in `config/cms.php` (`locales`). To add a language, add it there and create the `lang/{locale}` folders in the core, the `pages` and `blog` modules and the default theme. Missing texts fall back to English.

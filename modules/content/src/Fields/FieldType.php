@@ -141,6 +141,30 @@ abstract class FieldType
         return is_scalar($stored) ? (string) $stored : '';
     }
 
+    /** Значение пишут отдельно на каждом языке. Числа, картинки и связи у всех языков общие. */
+    public function isTranslatable(Field $field): bool
+    {
+        return false;
+    }
+
+    /** Поле для формы перевода и для очистки перевода: у повторителя в нём только тексты. */
+    public function forTranslation(Field $field): Field
+    {
+        return $field;
+    }
+
+    /** Поле формы перевода. */
+    public function translationComponent(string $name, Field $field): FormField
+    {
+        return $this->component($name, $this->forTranslation($field));
+    }
+
+    /** Значение на другом языке: как хранится в записи и что записано в переводе. */
+    public function localize(mixed $stored, mixed $translated, Field $field): mixed
+    {
+        return $translated;
+    }
+
     /** Помещается ли значение в карточку списка: одна строка или картинка. */
     public function canList(): bool
     {

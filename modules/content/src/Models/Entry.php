@@ -2,8 +2,10 @@
 
 namespace Modules\Content\Models;
 
+use App\Cms\Content\Translatable;
 use App\Cms\Hooks;
 use App\Models\Media;
+use App\Models\Translation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +27,8 @@ use Modules\Content\Types;
  */
 class Entry extends Model
 {
+    use Translatable;
+
     protected $table = 'content_entries';
 
     protected $fillable = ['type', 'title', 'slug', 'status', 'published_at', 'data', 'meta_title', 'meta_description', 'user_id'];
@@ -92,7 +96,7 @@ class Entry extends Model
     /** Опубликованные записи, дата публикации которых уже наступила. */
     public function scopePublished(Builder $query): void
     {
-        $query->where('status', 'published')->where('published_at', '<=', now());
+        $query->where('status', 'published')->where('published_at', '<=', now())->inLanguage();
     }
 
     public function scopeOfType(Builder $query, string $type): void
@@ -249,6 +253,101 @@ class Entry extends Model
         app(MediaPool::class)->load($ids);
 
         return $entries;
+    }
+
+    public function translatable(): array
+    {
+        return ['title', 'slug', 'data', 'meta_title', 'meta_description'];
+    }
+
+    /** @return array<string, Field> поля, у которых на каждом языке свой текст */
+    public function translatableFields(): array
+    {
+        return array_filter($this->contentType()?->activeFields() ?? [], fn (Field $field) => $field->kind()->isTranslatable($field));
+    }
+
+    /** Один и тот же адрес могут занимать записи разных типов. */
+    protected function translatedNeighbours(): ?Builder
+    {
+        return static::query()->ofType((string) $this->type);
+    }
+
+    public function translationFormData(?Translation $translation): array
+    {
+        $values = $translation ? $this->translatedAttributes($translation) : ['title' => $this->title, 'data' => $this->data];
+        $data = [];
+
+        foreach ($this->translatableFields() as $key => $field) {
+            $data[$key] = $field->kind()->clean($values['data'][$key] ?? null, $field->kind()->forTranslation($field));
+        }
+
+        return ['data' => $data] + $values;
+    }
+
+    protected function translatedAttributes(Translation $translation): array
+    {
+        $values = $translation->data ?? [];
+        $stored = $this->untranslated['data'] ?? $this->attributes['data'] ?? '{}';
+        $data = (array) json_decode($stored, true);
+
+        foreach ($this->translatableFields() as $key => $field) {
+            if (array_key_exists($key, $values['data'] ?? []) && ! $this->isBeingConverted($key, $values)) {
+                $data[$key] = $field->kind()->localize($data[$key] ?? null, $values['data'][$key], $field);
+            }
+        }
+
+        return [
+            'data' => $data,
+            'search_text' => $translation->search_text,
+        ] + Arr::only($values + ['meta_title' => null, 'meta_description' => null], ['title', 'slug', 'meta_title', 'meta_description']);
+    }
+
+    /** Вид поля сменили, а до этого перевода очередь ещё не дошла. Обычный текст нельзя показать как HTML, поэтому пока виден основной язык. */
+    protected function isBeingConverted(string $key, array $values): bool
+    {
+        $task = $this->contentType()?->task;
+
+        return ($task['action'] ?? null) === 'convert' && $task['field'] === $key && ($values['version'] ?? 0) < $task['version'];
+    }
+
+    protected function cleanTranslation(array $values): array
+    {
+        $data = [];
+
+        foreach ($this->translatableFields() as $key => $field) {
+            if (array_key_exists($key, $values['data'] ?? [])) {
+                $data[$key] = $field->kind()->clean($values['data'][$key], $field->kind()->forTranslation($field));
+            }
+        }
+
+        return ['data' => $data, 'version' => (int) $this->contentType()?->schema_version]
+            + array_map(fn ($value) => trim((string) $value) ?: null, Arr::except($values, 'data'));
+    }
+
+    protected function withoutUntranslated(array $data): array
+    {
+        $fields = $this->translatableFields();
+        $data['data'] = array_filter($data['data'], fn ($value, string $key) => $value === null
+            || $value !== $fields[$key]->kind()->clean($this->data[$key] ?? null, $fields[$key]->kind()->forTranslation($fields[$key])), ARRAY_FILTER_USE_BOTH);
+
+        return $data;
+    }
+
+    protected function translationText(array $data): string
+    {
+        $copy = $this->original();
+        $copy->localize(new Translation(['data' => $data]));
+
+        return (string) $copy->searchText();
+    }
+
+    /** Перестраивает переводы вместе с записью, когда меняется тип. */
+    public function rewriteTranslations(callable $change): void
+    {
+        foreach ($this->translations()->get() as $translation) {
+            $data = $change($translation->data ?? []);
+            $translation->update(['data' => $data, 'search_text' => $this->translationText($data) ?: null]);
+        }
     }
 
     /** Чистит значения по описанию типа. Данные скрытых полей и полей выключенных модулей остаются как были. */

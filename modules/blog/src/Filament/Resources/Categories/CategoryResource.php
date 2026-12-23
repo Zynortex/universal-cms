@@ -7,6 +7,7 @@ use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -16,6 +17,7 @@ use Illuminate\Support\Str;
 use Modules\Blog\Filament\Resources\Categories\Pages\CreateCategory;
 use Modules\Blog\Filament\Resources\Categories\Pages\EditCategory;
 use Modules\Blog\Filament\Resources\Categories\Pages\ListCategories;
+use Modules\Blog\Filament\Resources\Categories\Pages\TranslateCategory;
 use Modules\Blog\Models\Category;
 use UnitEnum;
 
@@ -71,6 +73,18 @@ class CategoryResource extends Resource
             ]);
     }
 
+    /** @return array<int, Component> */
+    public static function translationForm(Category $record): array
+    {
+        return [TextInput::make('name')->label(__('blog::blog.categories.name'))->required()->maxLength(255)];
+    }
+
+    /** @return array<int, Component> */
+    public static function translationAside(Category $record): array
+    {
+        return [];
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -90,6 +104,7 @@ class CategoryResource extends Resource
             'index' => ListCategories::route('/'),
             'create' => CreateCategory::route('/create'),
             'edit' => EditCategory::route('/{record}/edit'),
+            'translate' => TranslateCategory::route('/{record}/translate/{locale}'),
         ];
     }
 }

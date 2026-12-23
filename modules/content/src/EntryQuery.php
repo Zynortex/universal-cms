@@ -175,8 +175,10 @@ class EntryQuery
         }
 
         // Вариант списка можно назвать и ключом, и подписью: where('city', 'Самарканд').
-        if ($field->kind() instanceof SelectField && ($key = array_search($value, $field->kind()->choices($field), true)) !== false) {
-            $value = $key;
+        // Подпись может быть и на основном языке: шаблон темы один на все языки.
+        if ($field->kind() instanceof SelectField) {
+            $main = app(Types::class)->main()[$this->type->key]->activeFields()[$field->key] ?? $field;
+            $value = array_search($value, $field->kind()->choices($field), true) ?: array_search($value, $field->kind()->choices($main), true) ?: $value;
         }
 
         return match ($column) {

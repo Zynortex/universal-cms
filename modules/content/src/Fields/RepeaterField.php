@@ -178,4 +178,32 @@ class RepeaterField extends FieldType
     {
         return false;
     }
+
+    public function isTranslatable(Field $field): bool
+    {
+        return $this->forTranslation($field)->setting('fields') !== [];
+    }
+
+    public function forTranslation(Field $field): Field
+    {
+        $texts = array_filter($this->fields($field), fn (Field $nested) => $nested->kind()->isTranslatable($nested));
+
+        return Field::fromArray(['settings' => ['fields' => array_values(array_map(fn (Field $nested) => $nested->toArray(), $texts))]] + $field->toArray());
+    }
+
+    /** Строки у всех языков общие, переводятся только их тексты. */
+    public function translationComponent(string $name, Field $field): FormField
+    {
+        /** @var Repeater $repeater */
+        $repeater = parent::translationComponent($name, $field);
+
+        return $repeater->addable(false)->deletable(false)->reorderable(false);
+    }
+
+    public function localize(mixed $stored, mixed $translated, Field $field): mixed
+    {
+        $texts = array_column(is_array($translated) ? $translated : [], null, self::ROW);
+
+        return is_array($stored) ? array_map(fn (array $row) => ($texts[$row[self::ROW] ?? ''] ?? []) + $row, $stored) : null;
+    }
 }

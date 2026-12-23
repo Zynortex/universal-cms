@@ -2,6 +2,7 @@
 
 namespace Modules\Content;
 
+use App\Cms\Locales;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Cache;
 use Modules\Content\Models\ContentType;
@@ -20,8 +21,27 @@ class Types
 
     public function __construct(protected Application $app) {}
 
-    /** @return array<string, ContentType> ключ => тип */
+    /** @var array<string, array<string, ContentType>> язык => типы с переведёнными подписями */
+    protected array $translated = [];
+
+    /** @return array<string, ContentType> ключ => тип, подписи на языке страницы */
     public function all(): array
+    {
+        $locales = $this->app->make(Locales::class);
+
+        return $locales->isTranslated() ? $this->translated[$locales->language()] ??= $this->translate() : $this->main();
+    }
+
+    /** @return array<string, ContentType> */
+    protected function translate(): array
+    {
+        $types = array_map(fn (ContentType $type) => clone $type, $this->main());
+
+        return ContentType::localizeAll(collect($types))->all();
+    }
+
+    /** @return array<string, ContentType> ключ => тип, подписи на основном языке */
+    public function main(): array
     {
         if ($this->types !== null) {
             return $this->types;
@@ -57,5 +77,6 @@ class Types
     {
         Cache::forget(self::CACHE_KEY);
         $this->types = null;
+        $this->translated = [];
     }
 }

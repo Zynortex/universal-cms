@@ -2,11 +2,12 @@
 
 namespace Modules\Content\Http\Controllers;
 
-use Illuminate\Http\Response;
+use App\Cms\Alternates;
 use Illuminate\Support\Facades\View;
 use Modules\Content\Models\ContentType;
 use Modules\Content\Models\Entry;
 use Modules\Content\Types;
+use Symfony\Component\HttpFoundation\Response;
 
 class EntryController
 {
@@ -21,9 +22,16 @@ class EntryController
         }
 
         if (isset($parts[1])) {
-            $entry = Entry::query()->ofType($type->key)->published()->where('slug', $parts[1])->first();
+            $find = fn () => Entry::query()->ofType($type->key)->published()->whereAddress($parts[1])->first();
+            $entry = $find();
 
-            return $entry ? self::page($type, 'show', ['entry' => $entry]) : null;
+            if (! $entry) {
+                return Entry::elsewhere($find);
+            }
+
+            app(Alternates::class)->set($entry);
+
+            return self::page($type, 'show', ['entry' => $entry]);
         }
 
         return $type->has_archive ? self::page($type, 'index', [

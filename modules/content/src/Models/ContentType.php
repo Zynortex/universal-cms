@@ -2,7 +2,9 @@
 
 namespace Modules\Content\Models;
 
+use App\Cms\Content\Translatable;
 use App\Cms\Modules\ModuleManager;
+use App\Models\Translation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
@@ -13,6 +15,8 @@ use Modules\Content\Types;
 
 class ContentType extends Model
 {
+    use Translatable;
+
     protected $fillable = ['key', 'slug', 'title', 'singular', 'icon', 'has_archive', 'per_page', 'home_count', 'fields'];
 
     /** @var array<string, Field>|null */
@@ -54,6 +58,96 @@ class ContentType extends Model
             }
         });
         static::deleted(fn () => app(Types::class)->flush());
+    }
+
+    public function translatable(): array
+    {
+        return ['title', 'singular', 'texts'];
+    }
+
+    /**
+     * Подписи, которые видят посетители: у полей, вариантов списка и единиц измерения.
+     *
+     * @return array<string, string> путь => текст, например "price", "price-unit", "city-option-samarkand", "rooms-field-name"
+     */
+    public function texts(): array
+    {
+        $texts = [];
+        $this->eachText($this->fields ?? [], function (string $path, string $text) use (&$texts): string {
+            return $texts[$path] = $text;
+        });
+
+        return $texts;
+    }
+
+    public function translationFormData(?Translation $translation): array
+    {
+        $data = $translation->data ?? [];
+
+        return ['title' => $data['title'] ?? $this->title, 'singular' => $data['singular'] ?? $this->singular, 'texts' => ($data['texts'] ?? []) + $this->texts()];
+    }
+
+    protected function cleanTranslation(array $values): array
+    {
+        $texts = array_intersect_key((array) ($values['texts'] ?? []), $this->texts());
+
+        return ['texts' => array_filter(array_map(fn ($text) => is_string($text) ? trim($text) : '', $texts))]
+            + array_map(fn ($value) => trim((string) $value) ?: null, Arr::except($values, 'texts'));
+    }
+
+    protected function withoutUntranslated(array $data): array
+    {
+        return ['texts' => array_diff_assoc($data['texts'], $this->texts())] + $data;
+    }
+
+    protected function translatedAttributes(Translation $translation): array
+    {
+        $texts = $translation->data['texts'] ?? [];
+
+        return array_filter(Arr::only($translation->data ?? [], ['title', 'singular']))
+            + ['fields' => $this->eachText($this->fields ?? [], fn (string $path, string $text) => $texts[$path] ?? $text)];
+    }
+
+    protected function translationText(array $data): string
+    {
+        return '';
+    }
+
+    /** Адрес типа один на всех языках, поэтому переводы его не меняют. */
+    public function isOnSite(): bool
+    {
+        return $this->has_archive;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $fields
+     * @param  callable(string, string): string  $change
+     * @return array<int, array<string, mixed>>
+     */
+    protected function eachText(array $fields, callable $change, string $prefix = ''): array
+    {
+        foreach ($fields as &$field) {
+            if (! empty($field['removed'])) {
+                continue;
+            }
+
+            $path = $prefix.$field['key'];
+            $field['label'] = $change($path, (string) $field['label']);
+
+            if (isset($field['settings']['unit'])) {
+                $field['settings']['unit'] = $change($path.'-unit', (string) $field['settings']['unit']);
+            }
+
+            foreach ($field['settings']['options'] ?? [] as $index => $option) {
+                $field['settings']['options'][$index]['label'] = $change($path.'-option-'.$option['value'], (string) $option['label']);
+            }
+
+            if (isset($field['settings']['fields'])) {
+                $field['settings']['fields'] = $this->eachText($field['settings']['fields'], $change, $path.'-field-');
+            }
+        }
+
+        return $fields;
     }
 
     public function entries(): HasMany
