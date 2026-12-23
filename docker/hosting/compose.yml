@@ -7,7 +7,7 @@ services:
     init: true
     networks:
       default:
-        aliases: [root.test, public.test, folder.test, proxied.test]
+        aliases: [root.test, public.test, folder.test, proxied.test, lite.test]
 
   # Telegram and a mail server that accept a connection and then say nothing: worse than a refusal, because a client waits.
   silent:

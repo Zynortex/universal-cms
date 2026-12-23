@@ -9,7 +9,7 @@ use App\Cms\Modules\ModuleManager;
  */
 class Permissions
 {
-    public const CORE = ['admin.access', 'users.manage', 'modules.manage', 'settings.manage', 'media.manage', 'menus.manage'];
+    public const CORE = ['admin.access', 'users.manage', 'modules.manage', 'settings.manage', 'media.manage', 'menus.manage', 'cms.update'];
 
     public function __construct(
         protected ModuleManager $modules,

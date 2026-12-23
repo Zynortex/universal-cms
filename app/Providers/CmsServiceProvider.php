@@ -15,6 +15,7 @@ use App\Cms\Permissions;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
 use App\Cms\Themes\ThemeSettings;
+use App\Cms\Update\Updater;
 use App\Cms\UploadLimit;
 use App\Filament\AdminNavigation;
 use App\Filament\Editor\VideoBlock;
@@ -49,6 +50,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton(Settings::class);
         $this->app->singleton(Locales::class);
         $this->app->singleton(PageCache::class);
+        $this->app->scoped(Updater::class);
         $this->app->scoped(Alternates::class);
         $this->app->singleton(MailSettings::class);
         $this->app->singleton(Permissions::class);

@@ -22,8 +22,8 @@ def get(path):
         return e.code, e.read(), e.headers
 
 
-closed = ['/.env', '/.env.example', '/.htaccess', '/composer.json', '/composer.lock', '/artisan', '/config/app.php', '/config/', '/storage/logs/laravel.log',
-          '/storage/app/bait.txt', '/storage/app/installed', '/storage/framework/sessions/', '/vendor/autoload.php', '/vendor/composer/installed.json', '/vendor/',
+closed = ['/.env', '/release.json', '/.env.example', '/.htaccess', '/composer.json', '/composer.lock', '/artisan', '/config/app.php', '/config/', '/storage/logs/laravel.log',
+          '/storage/app/bait.txt', '/storage/app/cms-update/state.json', '/storage/app/cms-update/database/database.sql', '/storage/app/installed', '/storage/framework/sessions/', '/vendor/autoload.php', '/vendor/composer/installed.json', '/vendor/',
           '/bootstrap/app.php', '/database/database.sqlite', '/modules/blog/module.json', '/modules/blog/src/BlogServiceProvider.php', '/themes/default/theme.json',
           '/public/../.env', '/..%2f.env', '/%2e%2e/.env', '/public/%2e%2e/.env', '/public/.env', '/public/uploads/', '/uploads/', '/uploads/.htaccess', '/.git/config',
           '/uploads/bait.php', '/uploads/bait.PHP', '/uploads/bait.phtml', '/uploads/bait.phar', '/uploads/bait.php7', '/uploads/bait.php.jpg', '/uploads/bait.jpg.php', '/uploads/bait.php/x.jpg']

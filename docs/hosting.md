@@ -37,6 +37,18 @@ Cron is optional. It publishes drafts at the chosen time and repeats notificatio
 
 On some hosting plans `php` in cron is an old version. Use the full path from the panel, for example `/usr/local/bin/ea-php84`. The job works with `proc_open` disabled.
 
+## Space and the number of files
+
+The CMS itself is about 125 MB in 19 000 files, most of them small. Many hosting plans limit not only the space but also the number of files; control panels call it **inodes** or **files**. During an [update](updating.md) the hosting holds two copies of the CMS, and the previous one stays until you delete it, so there should be room for:
+
+| | Files | Space |
+|---|---|---|
+| The CMS | 19 000 | 125 MB |
+| An update, and afterwards until you press **Delete the copy** | 20 000 more | 150 MB more, and the size of the database |
+| Ready pages for guests, if they are on | up to 5000 | up to 250 MB |
+
+PHP cannot ask the hosting how many files are left. So the update creates all of them, and 500 more, before it closes the site. If the limit is reached, the page says so and the site keeps working as it is.
+
 ## Ready pages
 
 **Settings → Keep ready pages for guests** is off after installation. When it is on, a page is put together once and the next guests get the ready file. This helps on slow hosting and when many visitors come at once.
@@ -74,6 +86,7 @@ The PHP process itself stays busy until the mail server and Telegram answer or t
 - PHP files placed in `public/uploads` do not run, whatever their extension;
 - a form whose mail server and Telegram accept the connection and stay silent: the visitor gets the whole answer in a fraction of a second, also behind a proxy, and `schedule:run` repeats the notifications;
 - a site behind a proxy: with the proxy in the settings the CMS sees the address of the visitor, without it a forged header changes nothing;
+- updates from the admin panel on MySQL in a subfolder and on SQLite: a successful one, a migration that damages the data and fails, PHP stopped in the middle of a migration, a browser closed halfway;
 - without `mod_rewrite` the site does not open, but its files stay closed too.
 
 The heaviest admin pages take up to 48 MB of memory without OPcache and 17 MB with it.

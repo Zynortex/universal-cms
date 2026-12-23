@@ -138,6 +138,7 @@ Use **System → Modules** or `php artisan cms:module {list|enable|disable|unins
 | `content.html` | filter | process the HTML of a page or post before output |
 | `install.menu_items` | filter | add items to the main menu during installation |
 | `cms.installed` | event | create starter content during installation |
+| `cms.updated` | event | the CMS was [updated](updating.md#for-developers), the site is not open yet: `fn (string $from, string $to) => ...` |
 | `module.enabled`, `module.disabled`, `module.uninstalled` | events | react to module changes |
 
 ## Theme
