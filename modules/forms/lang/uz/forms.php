@@ -77,7 +77,7 @@ return [
     ],
     'settings' => [
         'rate_limit' => '10 daqiqada bitta IP-manzildan arizalar soni',
-        'rate_limit_hint' => 'Spamdan himoya, odatda :default. Sayt Cloudflare kabi proksi ortida bo‘lsa, ko‘paytiring: bunda ko‘p tashrifchining manzili bitta bo‘ladi.',
+        'rate_limit_hint' => 'Spamdan himoya, odatda :default. Sayt Cloudflare kabi proksi ortida bo‘lsa, uni shu sahifadagi «Proksi» bo‘limida ko‘rsating: aks holda cheklov barcha tashrifchilar uchun bitta bo‘ladi.',
     ],
     'errors' => [
         'check' => 'Shakl to‘g‘ri to‘ldirilganini tekshiring.',

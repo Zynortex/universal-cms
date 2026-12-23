@@ -12,7 +12,7 @@ Contact and request forms without code: **Content → Forms**.
 - Notifications go by email (set up **System → Mail** first) and to Telegram: create a bot with @BotFather, enter its token and the chat ID. The token is stored encrypted and never returned to the browser.
 - A submission is saved before any notification is sent, and the visitor does not wait for them, even if the mail server or Telegram accepts the connection and stays silent.
 - A notification that has not gone out waits for the next attempt: after 5 minutes, 30 minutes, 2, 6 and 24 hours. Only the failed channel is repeated. The state, the error and the time of the next attempt are shown in the submission, where the notifications can also be sent by hand. The attempts are started by [cron](hosting.md#cron) or, without it, by visits to the site. If Telegram received a message but its answer was lost, the message may come twice.
-- Spam protection: a hidden field, a minimum time to fill in the form (3 seconds) and a limit of 5 submissions in 10 minutes from one IP address, which can be changed in the settings. The address itself is not stored with the submission.
+- Spam protection: a hidden field, a minimum time to fill in the form (3 seconds) and a limit of 5 submissions in 10 minutes from one IP address, which can be changed in the settings. Behind Cloudflare or another proxy, [set up the proxy](hosting.md#cloudflare-and-other-proxies) first. The address itself is not stored with the submission.
 
 Permissions: `forms.manage` for the forms, `forms.submissions` for the submissions and the export.
 

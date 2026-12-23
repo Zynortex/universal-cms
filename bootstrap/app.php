@@ -3,9 +3,11 @@
 use App\Cms\Install\Installer;
 use App\Http\Middleware\AnswerBeforeDeferredWork;
 use App\Http\Middleware\EnsureInstalled;
+use App\Http\Middleware\TrustProxies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\TrustProxies as BaseTrustProxies;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -27,6 +29,7 @@ return Application::configure(basePath: $basePath)
     ->withMiddleware(function (Middleware $middleware): void {
         // Первым: он смотрит на ответ, который уже прошёл через всех остальных.
         $middleware->prepend(AnswerBeforeDeferredWork::class);
+        $middleware->replace(BaseTrustProxies::class, TrustProxies::class);
         $middleware->web(append: [EnsureInstalled::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
