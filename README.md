@@ -121,7 +121,7 @@ php artisan test
 scripts/build-release.sh    # архив для хостинга в build/
 ```
 
-## Что дальше (по плану из recommendations.md)
+## Что дальше
 
 - Конструктор типов контента в админке
 - Мультиязычный контент
