@@ -84,4 +84,6 @@ mark { padding: 0 .1em; border-radius: 3px; background: #fff0b3; color: inherit;
 @media (max-width: 640px) {
     .card { grid-template-columns: 1fr; }
     .hero h1 { font-size: 1.8em; }
+    .site-header .container { gap: 10px 20px; padding-block: 12px; }
+    .site-header .search-form { width: 100%; max-width: none; }
 }

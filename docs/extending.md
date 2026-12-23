@@ -135,7 +135,7 @@ Use **System → Modules** or `php artisan cms:module {list|enable|disable|unins
 
 ```
 themes/my-theme/
-  theme.json              title, version, menu locations ("menus")
+  theme.json              title, version, menu locations ("menus"), fields for the owner ("settings")
   views/layouts/app.blade.php
   views/home.blade.php    home page, unless a page is selected in the settings
   views/404.blade.php
@@ -146,7 +146,40 @@ themes/my-theme/
 
 Put `@include('theme::partials.head')` into the `<head>` of the layout: it prints the encoding, the title, the description and the tags that modules add through `theme.head`. A page template describes itself with sections, all optional: `title`, `meta_description`, `canonical`, `meta_type` (`article` for a post), `meta_image`, `meta_published`. The hook gets them as `$meta` with the keys `title`, `description`, `url`, `type`, `image`, `published`. The values are plain text, so escape them.
 
-Missing templates are taken from the `default` theme. `lang/{locale}.json` translates the texts of `theme.json`, just as it does for modules. Template helpers: `cms_setting()`, `cms_menu('main')`, `cms_filter()`, `theme_asset()`.
+### Texts and pictures of a theme
+
+The optional `settings` key of `theme.json` lists what the owner fills in at **Site → Settings** while the theme is active:
+
+```json
+"settings": [
+    {
+        "title": "First screen",
+        "fields": [
+            { "name": "hero_title", "type": "text", "label": "Heading", "hint": "Empty: the name of the site." },
+            { "name": "hero_image", "type": "image", "label": "Picture" },
+            { "name": "facts", "type": "list", "label": "Facts", "max": 4, "fields": [
+                { "name": "value", "label": "Number" }
+            ] }
+        ]
+    }
+]
+```
+
+| Type | What `theme_setting('name')` returns |
+|---|---|
+| `text`, `textarea` | the text; escape it as usual with `{{ }}` |
+| `image` | the address of the picture |
+| `url` | a checked link, with the folder of the site added to `/page` |
+| `shortcode` | the HTML of a module block, such as `[form contact]` |
+| `list` | an array of items with the same kinds of values |
+
+An empty field is `null`, an empty list is `[]`: do not print a section that has nothing in it. A block of a disabled module is `null` too. Each theme keeps its own values, so switching to another theme and back loses nothing. `max` limits the length of a text or the number of items. The titles, labels and hints are translated in `lang/{locale}.json`.
+
+A theme can show the search box with `@includeIf('search::form')`: it appears when the Search module is enabled.
+
+### Fallbacks and helpers
+
+Missing templates are taken from the `default` theme. `lang/{locale}.json` translates the texts of `theme.json`, just as it does for modules. Template helpers: `cms_setting()`, `cms_menu('main')`, `cms_filter()`, `theme_asset()`, `theme_setting()`.
 
 ## Interface languages
 
