@@ -1,0 +1,200 @@
+<?php
+
+namespace Modules\Content\Filament\Resources\Entries;
+
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
+use Filament\Resources\ResourceConfiguration;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Unique;
+use Modules\Content\Field;
+use Modules\Content\Fields\ToggleField;
+use Modules\Content\Filament\Resources\Entries\Pages\CreateEntry;
+use Modules\Content\Filament\Resources\Entries\Pages\EditEntry;
+use Modules\Content\Filament\Resources\Entries\Pages\ListEntries;
+use Modules\Content\Models\ContentType;
+use Modules\Content\Models\Entry;
+use Modules\Content\Types;
+use Modules\Content\TypeSchema;
+use UnitEnum;
+
+/**
+ * Записи своих типов. Ресурс один, а разделов в меню столько, сколько типов:
+ * каждый подключён со своей конфигурацией, её ключ это ключ типа.
+ */
+class EntryResource extends Resource
+{
+    // Сам по себе, без типа, раздел не нужен. Его подключает ContentServiceProvider.
+    protected static bool $isDiscovered = false;
+
+    protected static ?string $configurationClass = ResourceConfiguration::class;
+
+    protected static ?string $model = Entry::class;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Content';
+
+    protected static ?int $navigationSort = 30;
+
+    protected static ?string $recordTitleAttribute = 'title';
+
+    // Поиск админки вызывает ресурс без типа.
+    protected static bool $isGloballySearchable = false;
+
+    public static function type(): ?ContentType
+    {
+        return app(Types::class)->find((string) static::getConfiguration()?->getKey());
+    }
+
+    /** Право у каждого типа своё. Тип, который только что удалили, не открывается. */
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
+    {
+        $type = static::type();
+
+        return $type && auth()->user()?->hasPermission($type->permission()) && (! $record || $record->type === $type->key)
+            ? Response::allow()
+            : Response::deny();
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('type', (string) static::type()?->key);
+    }
+
+    public static function getModelLabel(): string
+    {
+        return static::type()->singular ?? '';
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return static::type()->title ?? '';
+    }
+
+    /** Название пишет владелец, поэтому регистр букв не меняем. */
+    public static function getNavigationLabel(): string
+    {
+        return static::getPluralModelLabel();
+    }
+
+    public static function getTitleCasePluralModelLabel(): string
+    {
+        return static::getPluralModelLabel();
+    }
+
+    public static function getNavigationIcon(): string
+    {
+        return 'heroicon-o-'.(static::type()->icon ?? 'rectangle-stack');
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        $type = static::type();
+
+        return $schema
+            ->columns(3)
+            ->components([
+                Group::make([
+                    TextInput::make('title')
+                        ->label(__('content::content.entries.title'))
+                        ->required()
+                        ->maxLength(255)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(fn (Set $set, ?string $state, string $operation) => $operation === 'create'
+                            ? $set('slug', Str::slug((string) $state))
+                            : null),
+                    Group::make(static::components($type?->activeFields() ?? []))->statePath('data'),
+                ])->columnSpan(2),
+                Group::make([
+                    Section::make(__('content::content.entries.publishing'))->schema([
+                        Select::make('status')
+                            ->label(__('content::content.entries.status'))
+                            ->options(Entry::statuses())
+                            ->default('draft')
+                            ->selectablePlaceholder(false)
+                            ->required(),
+                        DateTimePicker::make('published_at')
+                            ->label(__('content::content.entries.published_at'))
+                            ->helperText(__('content::content.entries.published_at_hint'))
+                            ->seconds(false),
+                        TextInput::make('slug')
+                            ->label(__('content::content.entries.slug'))
+                            ->prefix('/'.$type?->slug.'/')
+                            ->required()
+                            ->maxLength(191)
+                            ->regex(TypeSchema::SLUG)
+                            ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('type', $type?->key)),
+                    ]),
+                    Section::make('SEO')->schema([
+                        TextInput::make('meta_title')->label(__('content::content.entries.meta_title'))->maxLength(255),
+                        Textarea::make('meta_description')->label(__('content::content.entries.meta_description'))->rows(3)->maxLength(500),
+                    ])->collapsible(),
+                ]),
+            ]);
+    }
+
+    /**
+     * @param  array<string, Field>  $fields
+     * @return array<int, Component>
+     */
+    public static function components(array $fields): array
+    {
+        return array_values(array_map(fn (Field $field) => $field->kind()->component($field->key, $field)
+            ->label($field->label)
+            ->helperText($field->hint)
+            ->required($field->required && ! $field->kind() instanceof ToggleField), $fields));
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('title')->label(__('content::content.entries.title'))->searchable()->sortable()
+                    ->description(fn (Entry $record) => '/'.static::type()?->slug.'/'.$record->slug),
+                TextColumn::make('status')->label(__('content::content.entries.status'))->badge()
+                    ->formatStateUsing(fn (string $state) => Entry::statuses()[$state] ?? $state)
+                    ->color(fn (string $state) => $state === 'published' ? 'success' : 'gray'),
+                TextColumn::make('published_at')->label(__('content::content.entries.published_at'))->dateTime(__('admin.formats.datetime'))->sortable(),
+            ])
+            ->defaultSort('id', 'desc')
+            ->filters([
+                SelectFilter::make('status')->label(__('content::content.entries.status'))->options(Entry::statuses()),
+            ])
+            ->recordActions([
+                Action::make('view')
+                    ->label(__('content::content.entries.view'))
+                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->url(fn (Entry $record) => $record->url(), shouldOpenInNewTab: true)
+                    ->visible(fn (Entry $record) => $record->isPublished()),
+                EditAction::make(),
+            ])
+            ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListEntries::route('/'),
+            'create' => CreateEntry::route('/create'),
+            'edit' => EditEntry::route('/{record}/edit'),
+        ];
+    }
+}

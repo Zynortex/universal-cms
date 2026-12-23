@@ -165,7 +165,57 @@ def gallery(page):
     check('Esc closes it', page.locator('dialog[open]').count() == 0)
 
 
-SCENARIOS = {'forms': forms, 'seo': seo, 'search': search, 'gallery': gallery}
+def add_field(page, label, kind, required=False):
+    """Adds a field to a content type and returns its block."""
+    fields = page.locator('.fi-fo-repeater-item')
+    before = fields.count()
+    page.get_by_role('button', name='Add a field').click()
+    page.wait_for_function('n => document.querySelectorAll(".fi-fo-repeater-item").length > n', arg=before)
+    field = fields.last
+    field.locator('select[id$=".type"]').select_option(kind)
+    page.wait_for_load_state('networkidle')
+    field.locator('input[id$=".label"]').fill(label)
+    if required:
+        field.locator('button[role=switch][id$=".required"]').click()
+    return field
+
+
+def content(page):
+    """A type of content made by the owner without code: the type, its section in the admin panel, the pages on the site."""
+    page.goto(BASE + '/admin/content-types/create')
+    page.wait_for_load_state('networkidle')
+    page.locator('input[id="form.title"]').fill('Apartments')
+    page.locator('input[id="form.singular"]').fill('Apartment')
+    page.wait_for_function('() => document.getElementById("form.slug").value === "apartments"')
+    price = add_field(page, 'Price', 'number', required=True)
+    price.locator('input[id$=".unit"]').fill('USD')
+    add_field(page, 'About', 'html')
+    submit(page)
+    page.wait_for_url(re.compile(r'/admin/content-types/\d+/edit'))
+    page.wait_for_load_state('networkidle')
+
+    page.locator('nav a', has_text='Apartments').first.click()
+    page.wait_for_url(BASE + '/admin/entries/apartments')
+    check('content: a new type gets its own section in the admin panel', True)
+    page.goto(BASE + '/admin/entries/apartments/create')
+    page.wait_for_load_state('networkidle')
+    page.locator('input[id="form.title"]').fill('Two rooms near the park')
+    page.locator('input[id="form.title"]').press('Tab')
+    page.wait_for_function('() => document.getElementById("form.slug").value === "two-rooms-near-the-park"')
+    page.locator('input[id="form.data.price"]').fill('52000')
+    page.locator('.tiptap').first.click()
+    page.keyboard.type('A bright kitchen')
+    page.locator('select[id="form.status"]').select_option('published')
+    submit(page)
+    page.wait_for_url(re.compile(r'/admin/entries/apartments/\d+/edit'))
+
+    page.goto(BASE + '/apartments')
+    page.locator('.card a', has_text='Two rooms near the park').click()
+    text = page.locator('main').inner_text()
+    check('content: the list and the entry open on the site', page.url == BASE + '/apartments/two-rooms-near-the-park' and '52,000\u00a0USD' in text and 'A bright kitchen' in text, text)
+
+
+SCENARIOS = {'forms': forms, 'seo': seo, 'search': search, 'gallery': gallery, 'content': content}
 
 with sync_playwright() as p:
     browser = p.chromium.launch()

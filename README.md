@@ -7,7 +7,7 @@ A small modular CMS for ordinary PHP hosting: a compact core, everything else is
 ![Admin dashboard](docs/screenshots/admin-dashboard.png)
 
 - **Core:** users, roles and permissions, modules, themes, menus, media, settings, sitemap, web installer.
-- **Bundled modules:** Pages (any page can be the home page) and Blog (categories, scheduled posts, RSS). Optional: Forms, SEO, Search and Gallery. See [Bundled modules and themes](docs/modules.md).
+- **Bundled modules:** Pages (any page can be the home page) and Blog (categories, scheduled posts, RSS). Optional: Content types (your own kinds of content without code), Forms, SEO, Search and Gallery. See [Bundled modules and themes](docs/modules.md).
 - **Themes:** Default, Landing (one page for a small business) and Corporate (services, about, news, contacts). Plain CSS, no build step; the texts and pictures of a theme are edited in the site settings.
 - **Interface languages:** English, Russian and Uzbek.
 
@@ -146,6 +146,12 @@ Route::view('hello', 'hello::page');
 ```
 
 Zip the `hello` folder, open **System → Modules → Install from zip**, upload it and press **Enable**. While developing, put the folder into `modules/` and run `php artisan cms:module enable hello`.
+
+New hooks in 0.1.3:
+
+- `admin.resources`: add admin sections that depend on data;
+- `content-types.fields`: add a kind of field for content types;
+- `entry.saving`, `entry.saved`, `entry.deleted`: react to entries of content types.
 
 New hooks in 0.1.2:
 

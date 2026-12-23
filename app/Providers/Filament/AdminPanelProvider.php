@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Cms\Hooks;
 use App\Cms\Modules\ModuleManager;
 use App\Filament\AdminNavigation;
 use App\Http\Middleware\EnsureInstalled;
@@ -21,6 +22,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Throwable;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -84,6 +86,14 @@ class AdminPanelProvider extends PanelProvider
                     $panel->{'discover'.$type}(in: $dir, for: $namespace.$type);
                 }
             }
+        }
+
+        // Разделы, которые появляются по данным, а не по файлам: например, свои типы контента.
+        // Ошибка здесь не должна закрыть вход в админку.
+        try {
+            $panel->resources(app(Hooks::class)->filter('admin.resources', []));
+        } catch (Throwable $e) {
+            report($e);
         }
 
         return $panel;
