@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * История изменений модели и её переводов: каждая запись в базу оставляет версию, кто и когда её сделал.
@@ -18,12 +20,21 @@ trait HasRevisions
     /** Почему появилась следующая версия: откат и публикация черновика называют себя сами. */
     protected ?string $revisionReason = null;
 
+    /** @var array{0: ?int, 1: ?string}|null чей черновик публикуется по времени: вошедшего пользователя в этот момент нет */
+    protected ?array $revisionAuthor = null;
+
     /**
      * Поля, которые попадают в историю: ключ => подпись.
      *
      * @return array<string, string>
      */
     abstract public function revisable(): array;
+
+    /** Право, с которым запись правят и смотрят её черновики. */
+    abstract public function revisionPermission(): string;
+
+    /** Страница сайта с этой записью: для просмотра черновика. */
+    abstract public function previewResponse(): Response;
 
     public static function bootHasRevisions(): void
     {
@@ -83,10 +94,10 @@ trait HasRevisions
             return;
         }
 
-        $user = $author ? auth()->user() : null;
+        [$userId, $userName] = $this->revisionAuthor ?? ($author ? [auth()->id(), auth()->user()?->name] : [null, null]);
         $this->revisions()->create([
-            'revisable_type' => $this->getTable(), 'locale' => $locale, 'kind' => 'version', 'reason' => $this->revisionReason ?? $reason,
-            'data' => $data + $this->revisionContext(), 'changed' => $changed, 'user_id' => $user?->getAuthIdentifier(), 'user_name' => $user?->name,
+            'revisable_type' => $this->getTable(), 'model' => static::class, 'locale' => $locale, 'kind' => 'version', 'reason' => $this->revisionReason ?? $reason,
+            'data' => $data + $this->revisionContext(), 'changed' => $changed, 'user_id' => $userId, 'user_name' => $userName,
         ]);
         $this->revisionReason = null;
 
@@ -170,6 +181,105 @@ trait HasRevisions
         }
 
         return $skipped;
+    }
+
+    /** Черновик рядом с опубликованной версией: у записи на каждом языке не больше одного. */
+    public function draft(string $locale = ''): ?Revision
+    {
+        return $this->revisions()->where('locale', $locale)->drafts()->first();
+    }
+
+    /**
+     * Сохраняет черновик. Посетители его не видят, время публикации не меняется.
+     *
+     * @param  array<string, mixed>  $values  поля формы
+     */
+    public function saveDraft(array $values, string $locale = ''): Revision
+    {
+        if ($locale === '') {
+            $copy = static::query()->findOrFail($this->getKey())->forceFill(Arr::except($values, 'status'));
+            $copy->prepareSnapshot();
+            $data = Arr::except($copy->snapshot(), 'status');
+        } else {
+            $data = $this->prepareTranslation($values);
+        }
+
+        $draft = $this->draft($locale) ?? $this->revisions()->make([
+            'revisable_type' => $this->getTable(), 'model' => static::class, 'locale' => $locale, 'kind' => 'draft', 'reason' => 'draft',
+            'base_id' => $this->versions($locale)->value('id'),
+        ]);
+        $draft->fill(['data' => $data + $this->revisionContext(), 'user_id' => auth()->id(), 'user_name' => auth()->user()?->name, 'problem' => null])->save();
+
+        return $draft;
+    }
+
+    /** Приводит поля к виду, в котором их сохранила бы сама модель. */
+    protected function prepareSnapshot(): void {}
+
+    /** @return array<string, mixed> поля черновика для формы */
+    public function draftFormData(Revision $draft): array
+    {
+        return $draft->locale === ''
+            ? Arr::only($draft->data, array_keys($this->revisable()))
+            : $this->translationFormData(new Translation(['data' => $draft->data]));
+    }
+
+    /**
+     * Публикует черновик. Возвращает false, если его уже опубликовал другой запрос.
+     *
+     * @throws DraftProblem
+     */
+    public function publishDraft(Revision $draft): bool
+    {
+        return DB::transaction(function () use ($draft): bool {
+            $draft = Revision::query()->drafts()->lockForUpdate()->find($draft->getKey());
+
+            if (! $draft) {
+                return false;
+            }
+
+            $slug = (string) ($draft->data['slug'] ?? '');
+
+            if ($slug !== '' && $this->isAddressTaken($slug, $draft->locale)) {
+                throw new DraftProblem(__('revisions.address_taken', ['address' => $slug]));
+            }
+
+            [$data, $skipped] = $this->restorable($draft);
+
+            if ($skipped) {
+                throw new DraftProblem(__('revisions.fields_changed', ['fields' => implode(', ', $skipped)]));
+            }
+
+            $this->revisionReason = 'published';
+            $this->revisionAuthor = [$draft->user_id, $draft->user_name];
+
+            if ($draft->locale !== '') {
+                $this->translate($draft->locale, $data, 'published');
+            } else {
+                $this->forceFill($data + Arr::only($draft->data, 'published_at') + ['status' => 'published'])->save();
+            }
+
+            $this->revisionAuthor = null;
+            $draft->delete();
+
+            return true;
+        });
+    }
+
+    /** Копия записи с содержимым этой версии: только для показа. */
+    public function withRevision(Revision $revision): static
+    {
+        $copy = $this->original();
+
+        if ($revision->locale !== '') {
+            $copy->localize(new Translation(['data' => $revision->data]));
+        } else {
+            $copy->forceFill($this->restorable($revision)[0]);
+        }
+
+        $copy->hasCast('published_at') && $copy->published_at ??= now();
+
+        return $copy;
     }
 
     /** @return array{0: array<string, mixed>, 1: array<int, string>} данные для записи и подписи пропущенных полей */

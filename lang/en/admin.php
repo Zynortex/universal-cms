@@ -39,6 +39,8 @@ return [
         'site_description_hint' => 'Used in the description meta tag on pages that have no description of their own.',
         'locale' => 'Language',
         'locale_hint' => 'The language of the admin panel and of the pages without a prefix.',
+        'timezone' => 'Time zone',
+        'timezone_hint' => 'Dates in the admin panel and on the site are shown by the clock of this place.',
         'appearance' => 'Appearance',
         'theme' => 'Theme',
         'proxy' => 'Proxy',

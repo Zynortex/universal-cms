@@ -62,7 +62,7 @@
             @forelse ($versions as $revision)
                 <li wire:key="revision-{{ $revision->id }}">
                     <div class="cms-versions-text">
-                        {{ $revision->created_at->translatedFormat(__('admin.formats.datetime')) }} · {{ $revision->author() }}
+                        {{ cms_date($revision->created_at, __('admin.formats.datetime')) }} · {{ $revision->author() }}
                         @if ($revision->id === $current)
                             <x-filament::badge style="display: inline-flex">{{ __('revisions.current') }}</x-filament::badge>
                         @endif

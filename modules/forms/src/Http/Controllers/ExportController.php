@@ -38,7 +38,7 @@ class ExportController
                 }
 
                 $write([
-                    $submission->created_at->format('Y-m-d H:i:s'),
+                    $submission->created_at->toImmutable()->setTimezone(cms_timezone())->format('Y-m-d H:i:s'),
                     ...array_map(fn (string $key) => $values[$key] ?? '', array_map('strval', array_keys($columns))),
                     (string) $submission->page_url,
                 ]);

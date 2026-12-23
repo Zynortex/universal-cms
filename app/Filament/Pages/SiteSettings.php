@@ -91,6 +91,12 @@ class SiteSettings extends Page
                             }
                         })
                         ->required(),
+                    Select::make('timezone')
+                        ->label(__('admin.settings.timezone'))
+                        ->helperText(__('admin.settings.timezone_hint'))
+                        ->options(fn () => array_combine(timezone_identifiers_list(), timezone_identifiers_list()))
+                        ->searchable()
+                        ->placeholder('UTC'),
                     CheckboxList::make('languages')
                         ->label(__('languages.extra'))
                         ->helperText(__('languages.extra_hint'))

@@ -39,6 +39,8 @@ return [
         'site_description_hint' => 'O‘z tavsifi bo‘lmagan sahifalarda description meta-tegida ishlatiladi.',
         'locale' => 'Til',
         'locale_hint' => 'Admin panel va qo‘shimchasiz sahifalar tili.',
+        'timezone' => 'Vaqt mintaqasi',
+        'timezone_hint' => 'Boshqaruv panelida va saytda vaqt shu joy soati bo‘yicha ko‘rsatiladi.',
         'appearance' => 'Ko‘rinish',
         'theme' => 'Mavzu',
         'proxy' => 'Proksi',

@@ -141,16 +141,11 @@ trait Translatable
      */
     public function translate(string $locale, array $values, string $status = 'published'): Translation
     {
-        $data = $this->withoutUntranslated($this->cleanTranslation(Arr::only($values, $this->translatable())));
-        $title = $data['title'] ?? $data['name'] ?? null;
-
-        if (in_array('slug', $this->translatable(), true) && blank($data['slug'] ?? null)) {
-            $data['slug'] = Str::slug((string) $title) ?: $this->slug;
-        }
+        $data = $this->prepareTranslation($values);
 
         $translation = $this->translations()->updateOrCreate(['locale' => $locale, 'translatable_type' => static::translationType()], [
             'status' => $status,
-            'title' => $title,
+            'title' => $data['title'] ?? $data['name'] ?? null,
             'slug' => $data['slug'] ?? null,
             'data' => $data,
             'search_text' => $this->translationText($data) ?: null,
@@ -164,6 +159,23 @@ trait Translatable
         app(Hooks::class)->fire('translation.saved', $this, $translation);
 
         return $translation;
+    }
+
+    /**
+     * Поля перевода в том виде, в котором они хранятся.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    protected function prepareTranslation(array $values): array
+    {
+        $data = $this->withoutUntranslated($this->cleanTranslation(Arr::only($values, $this->translatable())));
+
+        if (in_array('slug', $this->translatable(), true) && blank($data['slug'] ?? null)) {
+            $data['slug'] = Str::slug((string) ($data['title'] ?? $data['name'] ?? '')) ?: $this->slug;
+        }
+
+        return $data;
     }
 
     public function deleteTranslation(string $locale): void

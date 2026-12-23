@@ -8,6 +8,7 @@ use App\Cms\Content\Translatable;
 use App\Cms\Locales;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Symfony\Component\HttpFoundation\Response;
 
 class Page extends Model
 {
@@ -47,6 +48,16 @@ class Page extends Model
     public function scopePublished(Builder $query): void
     {
         $query->where('status', 'published')->inLanguage();
+    }
+
+    public function revisionPermission(): string
+    {
+        return 'pages.manage';
+    }
+
+    public function previewResponse(): Response
+    {
+        return response()->view('pages::show', ['page' => $this]);
     }
 
     public function isHome(): bool

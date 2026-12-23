@@ -10,6 +10,7 @@ A small modular CMS for ordinary PHP hosting: a compact core, everything else is
 - **Bundled modules:** Pages (any page can be the home page) and Blog (categories, scheduled posts, RSS). Optional: Content types (your own kinds of content without code), Forms, SEO, Search and Gallery. See [Bundled modules and themes](docs/modules.md).
 - **Themes:** Default, Landing (one page for a small business) and Corporate (services, about, news, contacts). Plain CSS, no build step; the texts and pictures of a theme are edited in the site settings.
 - **Languages:** the site can be in English, Russian and Uzbek at once, with translated pages, posts, menus and your own content types. See [A site in several languages](docs/languages.md). The admin panel is in the same three languages.
+- **History and drafts:** who changed what and when, comparison and restore, a draft next to the published version, preview and publishing at a chosen time. See [History, drafts and scheduled publishing](docs/revisions.md).
 
 > The project is young (version 0.x). The module API may still change before 1.0.
 

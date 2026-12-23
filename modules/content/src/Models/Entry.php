@@ -20,8 +20,10 @@ use Modules\Content\Field;
 use Modules\Content\Fields\HtmlField;
 use Modules\Content\Fields\ImagesField;
 use Modules\Content\Fields\TextareaField;
+use Modules\Content\Http\Controllers\EntryController;
 use Modules\Content\MediaPool;
 use Modules\Content\Types;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Запись своего типа. В шаблоне темы:
@@ -354,6 +356,21 @@ class Entry extends Model
             + ['data' => __('content::content.types.fields')];
     }
 
+    public function revisionPermission(): string
+    {
+        return "entries.{$this->type}.manage";
+    }
+
+    public function previewResponse(): Response
+    {
+        return EntryController::show($this);
+    }
+
+    protected function prepareSnapshot(): void
+    {
+        $this->normalize();
+    }
+
     public function revisionLabels(): array
     {
         $labels = array_map(fn (Field $field) => $field->label, $this->contentType()?->activeFields() ?? []);
@@ -386,7 +403,7 @@ class Entry extends Model
 
     protected function revisionText(string $key, mixed $value): string
     {
-        return $key === 'published_at' && $value !== null ? Carbon::parse($value)->translatedFormat(__('admin.formats.datetime')) : $this->fieldText($key, $value);
+        return $key === 'published_at' && $value !== null ? cms_date(Carbon::parse($value), __('admin.formats.datetime')) : $this->fieldText($key, $value);
     }
 
     protected function restorable(Revision $revision): array

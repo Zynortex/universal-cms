@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\InstallController;
+use App\Http\Controllers\PreviewController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\ThemeAssetController;
@@ -12,6 +13,8 @@ Route::post('install', [InstallController::class, 'store'])->name('install.store
 Route::get('theme-assets/{theme}/{path}', ThemeAssetController::class)
     ->where('path', '.*')
     ->name('theme.asset');
+
+Route::get('admin/preview/{revision}', PreviewController::class)->whereNumber('revision')->name('content.preview');
 
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('robots.txt', RobotsController::class)->name('robots');

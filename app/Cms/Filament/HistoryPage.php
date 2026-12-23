@@ -119,7 +119,7 @@ abstract class HistoryPage extends Page
             'current' => $record->versions($this->locale)->value('id'),
             'labels' => fn (Revision $revision) => $this->labels($record, $revision->changed ?? []),
             'options' => $record->versions($this->locale)->select(['id', 'user_name', 'created_at'])->get()
-                ->mapWithKeys(fn (Revision $revision) => [$revision->id => $revision->created_at->translatedFormat(__('admin.formats.datetime')).' · '.$revision->author()]),
+                ->mapWithKeys(fn (Revision $revision) => [$revision->id => cms_date($revision->created_at, __('admin.formats.datetime')).' · '.$revision->author()]),
             'diff' => $this->diff($record),
         ];
     }

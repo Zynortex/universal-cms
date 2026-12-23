@@ -31,12 +31,17 @@ class EntryController
 
             app(Alternates::class)->set($entry);
 
-            return self::page($type, 'show', ['entry' => $entry]);
+            return self::show($entry);
         }
 
         return $type->has_archive ? self::page($type, 'index', [
             'entries' => cms_entries($type->key)->paginate(),
         ]) : null;
+    }
+
+    public static function show(Entry $entry): Response
+    {
+        return self::page($entry->contentType(), 'show', ['entry' => $entry]);
     }
 
     /** Шаблон темы для этого типа, затем общий шаблон темы, затем запасной из модуля. */

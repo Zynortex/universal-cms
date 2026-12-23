@@ -10,7 +10,7 @@
 @section('content')
     <article class="content">
         <p class="muted">
-            <time datetime="{{ $post->published_at->toAtomString() }}">{{ $post->published_at->translatedFormat(__('blog::blog.date_format')) }}</time>
+            <time datetime="{{ $post->published_at->toAtomString() }}">{{ cms_date($post->published_at, __('blog::blog.date_format')) }}</time>
             @if ($post->category)
                 · <a href="{{ $post->category->url() }}">{{ $post->category->name }}</a>
             @endif
