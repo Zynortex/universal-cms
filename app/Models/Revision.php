@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Cms\Cache\NotOnSite;
 use App\Cms\Content\HasRevisions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Снимок содержимого: прежняя версия или черновик. Создаёт и читает его трейт App\Cms\Content\HasRevisions.
  */
-class Revision extends Model
+class Revision extends Model implements NotOnSite
 {
     protected $table = 'content_revisions';
 

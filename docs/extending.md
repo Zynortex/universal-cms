@@ -129,6 +129,9 @@ Use **System → Modules** or `php artisan cms:module {list|enable|disable|unins
 | `translation.saved`, `translation.deleted` | events | react to translations: `fn (Model $record, Translation $translation) => ...` |
 | `site.alternates` | filter | addresses of the open page in other languages, language => address: `fn (array $urls, Request $request) => $urls` |
 | `entry.saving`, `entry.saved`, `entry.deleted` | events | react to entries of content types: `fn (Entry $entry) => ...`. `entry.saved` comes after everything is written to the database |
+| `content.changed` | event | something visitors see has changed: `fn (?Model $model) => ...`. It fires by itself for every saved or deleted model. After direct queries to the database fire it yourself: `app(Hooks::class)->fire('content.changed', null)` |
+| `page_cache.skip` | filter | do not use ready pages for this request: `fn (bool $skip, Request $request) => $skip \|\| ...` |
+| `page_cache.until` | filter | when the site changes by itself, for example a post dated in the future appears: `fn (?CarbonInterface $until) => PageCache::earliest($until, Product::query()->where('status', 'published'))` |
 | `admin.settings.fields` | filter | add fields to the settings page |
 | `permissions` | filter | change the list of permissions |
 | `content.html` | filter | process the HTML of a page or post before output |
@@ -189,6 +192,12 @@ Missing templates are taken from the `default` theme. `lang/{locale}.json` trans
 ## Languages
 
 The history of changes, drafts and scheduled publishing are described in [History, drafts and scheduled publishing](revisions.md), which also shows how to add them to a model of a module.
+
+With **Settings → Keep ready pages for guests** the site gives all guests the same ready page. A page is kept only when it is the same for everybody: no session data, no cookie, no CSRF token in the HTML. So a module may use sessions and forms as usual. Three cases need attention:
+
+- the page depends on a cookie or a header: return `true` from the `page_cache.skip` filter, or answer with `Cache-Control: no-store`;
+- the module writes to the database without models: fire `content.changed`;
+- a model that visitors never see, such as a log, should implement `App\Cms\Cache\NotOnSite`, so that saving it does not clear the pages.
 
 Time in the database is in UTC. In a theme or a module print it with `cms_date($post->published_at, 'd.m.Y H:i')`: by the clock and in the language of the site.
 

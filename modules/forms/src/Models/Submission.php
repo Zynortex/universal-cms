@@ -2,6 +2,7 @@
 
 namespace Modules\Forms\Models;
 
+use App\Cms\Cache\NotOnSite;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property array<int, array{key: string, type: string, label: string, value: string}> $data
  * @property array<int, string>|null $notify_pending каналы, по которым уведомление ещё не ушло; null, если уведомления не настроены
  */
-class Submission extends Model
+class Submission extends Model implements NotOnSite
 {
     protected $table = 'form_submissions';
 

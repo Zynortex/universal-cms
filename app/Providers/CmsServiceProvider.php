@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Cms\Alternates;
+use App\Cms\Cache\NotOnSite;
+use App\Cms\Cache\PageCache;
 use App\Cms\Content\HtmlCleaner;
 use App\Cms\Hooks;
 use App\Cms\Locales;
@@ -23,6 +25,8 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TipTapExtensions\CustomBlockExtension;
 use Filament\Navigation\NavigationManager;
 use Filament\Support\Facades\FilamentTimezone;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
@@ -37,6 +41,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton(HtmlCleaner::class);
         $this->app->singleton(Settings::class);
         $this->app->singleton(Locales::class);
+        $this->app->singleton(PageCache::class);
         $this->app->scoped(Alternates::class);
         $this->app->singleton(MailSettings::class);
         $this->app->singleton(Permissions::class);
@@ -64,6 +69,7 @@ class CmsServiceProvider extends ServiceProvider
         // Заменяет менеджер меню Filament, поэтому регистрируется здесь, после его провайдера.
         $this->app->scoped(NavigationManager::class, fn () => new AdminNavigation);
 
+        $this->watchContent();
         FilamentTimezone::set(fn () => cms_timezone());
 
         // Без этого редактор выбрасывал бы видео из статьи при первом же сохранении.
@@ -107,6 +113,39 @@ class CmsServiceProvider extends ServiceProvider
             return array_key_exists($ability, $this->app->make(Permissions::class)->all()) && $user->hasPermission($ability)
                 ? true
                 : null;
+        });
+    }
+
+    /**
+     * Любая сохранённая или удалённая модель меняет сайт, кроме тех, которых посетители не видят. Модулю ничего
+     * для этого делать не нужно; после прямых запросов к базе он вызывает событие "content.changed" сам.
+     */
+    protected function watchContent(): void
+    {
+        $hooks = $this->app->make(Hooks::class);
+
+        Event::listen(['eloquent.saved: *', 'eloquent.deleted: *'], function (string $event, array $data) use ($hooks): void {
+            $data[0] instanceof NotOnSite || $hooks->fire('content.changed', $data[0]);
+        });
+
+        foreach (['module.enabled', 'module.disabled', 'module.uninstalled'] as $hook) {
+            $hooks->on($hook, fn () => $hooks->fire('content.changed', null));
+        }
+
+        $changed = false;
+        $flush = fn () => rescue(fn () => $this->app->make(PageCache::class)->flush());
+
+        $hooks->on('content.changed', function () use (&$changed, $flush): void {
+            $changed = true;
+            DB::afterCommit($flush);
+        });
+
+        // И ещё раз в конце запроса: индекс и связи записываются уже после самой записи.
+        $this->app->terminating(function () use (&$changed, $flush): void {
+            if ($changed) {
+                $changed = false;
+                $flush();
+            }
         });
     }
 }

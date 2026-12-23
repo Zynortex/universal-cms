@@ -3,6 +3,7 @@
 use App\Cms\Alternates;
 use App\Cms\Install\Installer;
 use App\Http\Middleware\AnswerBeforeDeferredWork;
+use App\Http\Middleware\CachePages;
 use App\Http\Middleware\DetectLanguage;
 use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\PublishScheduled;
@@ -33,7 +34,7 @@ return Application::configure(basePath: $basePath)
         // Первым: он смотрит на ответ, который уже прошёл через всех остальных.
         $middleware->prepend([AnswerBeforeDeferredWork::class, DetectLanguage::class]);
         $middleware->replace(BaseTrustProxies::class, TrustProxies::class);
-        $middleware->web(append: [EnsureInstalled::class, PublishScheduled::class]);
+        $middleware->web(prepend: [CachePages::class], append: [EnsureInstalled::class, PublishScheduled::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -2,6 +2,7 @@
 
 namespace Modules\Content;
 
+use App\Cms\Hooks;
 use App\Models\Translation;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -271,6 +272,7 @@ class SchemaTask
         $type->forceFill($values);
         $raw = Arr::only($type->getAttributes(), array_keys($values));
         DB::table('content_types')->where('id', $type->getKey())->update($raw + ['updated_at' => now()]);
+        app(Hooks::class)->fire('content.changed', $type);
         $type->syncOriginal();
         app(Types::class)->flush();
     }
