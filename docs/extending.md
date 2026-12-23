@@ -1,0 +1,118 @@
+# Modules and themes
+
+For a first module, start with the [five-minute example](../README.md#write-a-module-in-5-minutes).
+
+## Project layout
+
+```
+app/Cms/                core: modules, themes, hooks, permissions, settings, installer
+app/Filament/           admin sections of the core
+lang/{locale}/          core translations
+modules/{name}/         modules
+themes/{name}/          themes
+public/uploads/         uploaded files (no storage:link needed)
+```
+
+## Module
+
+```
+modules/shop/
+  module.json             module description (required)
+  src/                    PHP classes, namespace Modules\Shop\
+  src/Filament/Resources  admin sections, found automatically
+  src/Filament/Pages
+  src/Filament/Widgets
+  database/migrations     run when the module is enabled or updated
+  resources/views         templates, available as shop::name
+  routes/web.php          site routes
+  lang/                   translations
+```
+
+`module.json`:
+
+```json
+{
+    "name": "shop",
+    "title": "Shop",
+    "description": "Catalog and orders",
+    "version": "1.0.0",
+    "requires": {
+        "cms": "^0.1",
+        "modules": { "pages": "^1.0" }
+    },
+    "provider": "Modules\\Shop\\ShopServiceProvider",
+    "permissions": {
+        "shop.manage": "Shop"
+    }
+}
+```
+
+The provider extends `App\Cms\Modules\ModuleServiceProvider`. It loads the standard folders by itself; add your own code in `bootModule()`, which can ask for any service from the container:
+
+```php
+class ShopServiceProvider extends ModuleServiceProvider
+{
+    public function bootModule(Hooks $hooks): void
+    {
+        $hooks->addFilter('sitemap.urls', fn (array $urls) => [...$urls, ['loc' => url('/shop')]]);
+    }
+}
+```
+
+### Admin sections
+
+A Filament resource in `src/Filament/Resources` appears in the admin panel as soon as the module is enabled.
+
+- To require a permission, use the `App\Cms\Filament\ChecksPermission` trait and set `protected static string $permission = 'shop.manage';`.
+- To join one of the core menu groups, set `$navigationGroup` to `'Content'`, `'Site'` or `'System'`. The menu shows the group in the language of the site.
+
+### HTML from the editor
+
+If a model stores HTML from the rich text editor, add the cast `'body' => App\Cms\Content\CleanHtml::class`. It removes scripts and other unsafe markup both when the record is saved and when it is read, and keeps the formatting. YouTube and Vimeo players stay: the editor has a video block for them, and the CMS rebuilds the `<iframe>` itself with a sandbox. Any other `<iframe>` is removed. Code that adds its own markup, such as a player from another site, belongs in the `content.html` hook, which runs after the cleaning.
+
+### Translations
+
+`lang/{locale}/file.php` works as usual in Laravel: `__('shop::file.key')`. To translate the title, description and permissions from `module.json`, add `lang/{locale}.json`, where the key is the text from the manifest:
+
+```json
+{ "Shop": "Магазин", "Catalog and orders": "Каталог и заказы" }
+```
+
+Without that file the text from `module.json` is shown in every language.
+
+### Managing modules
+
+Use **System → Modules** or `php artisan cms:module {list|enable|disable|uninstall|install} {name or path to a zip}`. Disabling a module keeps its data; uninstalling drops its tables. To update a module, install a zip with a higher version.
+
+## Hooks
+
+| Hook | Type | Purpose |
+|---|---|---|
+| `front.resolve` | filter | answer a site address: `fn ($response, string $path) => $response ?? ...` |
+| `home.blocks` | filter | add blocks to the theme's default home page |
+| `sitemap.urls` | filter | add addresses to `/sitemap.xml` |
+| `admin.settings.fields` | filter | add fields to the settings page |
+| `permissions` | filter | change the list of permissions |
+| `content.html` | filter | process the HTML of a page or post before output |
+| `install.menu_items` | filter | add items to the main menu during installation |
+| `cms.installed` | event | create starter content during installation |
+| `module.enabled`, `module.disabled`, `module.uninstalled` | events | react to module changes |
+
+## Theme
+
+```
+themes/my-theme/
+  theme.json              title, version, menu locations ("menus")
+  views/layouts/app.blade.php
+  views/home.blade.php    home page, unless a page is selected in the settings
+  views/404.blade.php
+  views/modules/blog/...  overrides for the templates of the blog module
+  assets/                 CSS, JS, images: {{ theme_asset('style.css') }}
+  lang/                   translations: __('theme-my-theme::file.key')
+```
+
+Missing templates are taken from the `default` theme. `lang/{locale}.json` translates the texts of `theme.json`, just as it does for modules. Template helpers: `cms_setting()`, `cms_menu('main')`, `cms_filter()`, `theme_asset()`.
+
+## Interface languages
+
+The list is in `config/cms.php` (`locales`). To add a language, add it there and create the `lang/{locale}` folders in the core, the `pages` and `blog` modules and the default theme. Missing texts fall back to English.

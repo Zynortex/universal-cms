@@ -1,5 +1,6 @@
 <?php
 
+use App\Cms\Content\Links;
 use App\Cms\Hooks;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
@@ -23,7 +24,15 @@ if (! function_exists('cms_menu')) {
     /** Пункты меню для места в теме (main, footer, ...). */
     function cms_menu(string $location): array
     {
-        return Menu::query()->where('location', $location)->value('items') ?? [];
+        $clean = function (array $items) use (&$clean): array {
+            return array_map(fn (array $item) => [
+                ...$item,
+                'url' => Links::isSafe((string) ($item['url'] ?? '')) ? ($item['url'] ?? '') : '#',
+                'children' => $clean($item['children'] ?? []),
+            ], $items);
+        };
+
+        return $clean(Menu::query()->where('location', $location)->value('items') ?? []);
     }
 }
 

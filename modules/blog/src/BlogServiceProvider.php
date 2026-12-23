@@ -30,24 +30,24 @@ class BlogServiceProvider extends ModuleServiceProvider
 
         $hooks->on('cms.installed', function () {
             Post::query()->firstOrCreate(['slug' => 'welcome'], [
-                'title' => 'Добро пожаловать',
-                'excerpt' => 'Первая запись блога. Её можно отредактировать или удалить в админке.',
-                'body' => '<p>Сайт установлен и работает. Управлять им можно в админке по адресу /admin.</p>',
+                'title' => __('blog::blog.starter.title'),
+                'excerpt' => __('blog::blog.starter.excerpt'),
+                'body' => '<p>'.__('blog::blog.starter.body').'</p>',
                 'status' => 'published',
             ]);
         });
 
         $hooks->addFilter('install.menu_items', fn (array $items) => [
             ...$items,
-            ['label' => 'Блог', 'url' => '/blog', 'new_tab' => false, 'children' => []],
+            ['label' => __('blog::blog.title'), 'url' => '/blog', 'new_tab' => false, 'children' => []],
         ]);
 
         $hooks->addFilter('admin.settings.fields', fn (array $fields) => [
             ...$fields,
-            Section::make('Блог')
+            Section::make(__('blog::blog.title'))
                 ->schema([
                     TextInput::make('blog_per_page')
-                        ->label('Записей на странице')
+                        ->label(__('blog::blog.settings.per_page'))
                         ->numeric()
                         ->minValue(1)
                         ->maxValue(100)

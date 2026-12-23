@@ -18,8 +18,9 @@ tar -C "$ROOT" -cf - \
     --exclude='./storage/framework/sessions/*' --exclude='./storage/framework/views/*' \
     --exclude='./storage/framework/cache/data/*' --exclude='./storage/app/private/*' \
     --exclude='./storage/app/tmp' --exclude='./public/uploads' \
-    --exclude='./bootstrap/cache/*.php' --exclude='./phpunit.xml' --exclude='./scripts' \
+    --exclude='./bootstrap/cache/*.php' --exclude='./phpunit.xml' --exclude='./scripts' --exclude='./docs' \
     --exclude='./.phpunit.result.cache' \
+    --exclude='./docker' --exclude='./docker-compose*.yml' --exclude='./.dockerignore' \
     . | tar -C "$BUILD" -xf -
 
 mkdir -p "$BUILD/public/uploads"

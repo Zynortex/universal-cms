@@ -26,24 +26,24 @@ class PagesServiceProvider extends ModuleServiceProvider
 
         $hooks->on('cms.installed', function () {
             Page::query()->firstOrCreate(['slug' => 'about'], [
-                'title' => 'О сайте',
+                'title' => __('pages::pages.starter.title'),
                 'status' => 'published',
-                'body' => '<p>Это пример страницы. Отредактируйте или удалите её в админке в разделе «Страницы».</p>',
+                'body' => '<p>'.__('pages::pages.starter.body').'</p>',
             ]);
         });
 
         $hooks->addFilter('install.menu_items', fn (array $items) => [
             ...$items,
-            ['label' => 'О сайте', 'url' => '/about', 'new_tab' => false, 'children' => []],
+            ['label' => __('pages::pages.starter.title'), 'url' => '/about', 'new_tab' => false, 'children' => []],
         ]);
 
         $hooks->addFilter('admin.settings.fields', fn (array $fields) => [
             ...$fields,
-            Section::make('Главная страница')
+            Section::make(__('pages::pages.settings.home'))
                 ->schema([
                     Select::make('home_page_id')
-                        ->label('Показывать на главной')
-                        ->placeholder('Стандартная главная темы')
+                        ->label(__('pages::pages.settings.home_page'))
+                        ->placeholder(__('pages::pages.settings.home_default'))
                         ->options(fn () => Page::query()->published()->orderBy('title')->pluck('title', 'id'))
                         ->searchable(),
                 ]),

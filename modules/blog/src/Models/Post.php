@@ -2,6 +2,7 @@
 
 namespace Modules\Blog\Models;
 
+use App\Cms\Content\CleanHtml;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,11 +11,6 @@ use Illuminate\Support\Facades\Storage;
 
 class Post extends Model
 {
-    public const STATUSES = [
-        'draft' => 'Черновик',
-        'published' => 'Опубликована',
-    ];
-
     protected $table = 'blog_posts';
 
     protected $fillable = [
@@ -22,9 +18,21 @@ class Post extends Model
         'status', 'published_at', 'meta_title', 'meta_description',
     ];
 
+    /** @return array<string, string> статус => название */
+    public static function statuses(): array
+    {
+        return [
+            'draft' => __('blog::blog.statuses.draft'),
+            'published' => __('blog::blog.statuses.published'),
+        ];
+    }
+
     protected function casts(): array
     {
-        return ['published_at' => 'datetime'];
+        return [
+            'body' => CleanHtml::class,
+            'published_at' => 'datetime',
+        ];
     }
 
     protected static function booted(): void

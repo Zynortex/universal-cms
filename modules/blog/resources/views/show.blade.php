@@ -6,7 +6,7 @@
 @section('content')
     <article class="content">
         <p class="muted">
-            <time datetime="{{ $post->published_at->toAtomString() }}">{{ $post->published_at->translatedFormat('j F Y') }}</time>
+            <time datetime="{{ $post->published_at->toAtomString() }}">{{ $post->published_at->translatedFormat(__('blog::blog.date_format')) }}</time>
             @if ($post->category)
                 · <a href="{{ $post->category->url() }}">{{ $post->category->name }}</a>
             @endif
@@ -22,6 +22,6 @@
             {!! cms_filter('content.html', $post->body ?? '', $post) !!}
         </div>
 
-        <p><a href="{{ route('blog.index') }}">← Все записи</a></p>
+        <p><a href="{{ route('blog.index') }}">← {{ __('blog::blog.all') }}</a></p>
     </article>
 @endsection
