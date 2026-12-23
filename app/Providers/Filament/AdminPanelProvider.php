@@ -11,6 +11,7 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\PanelRegistry;
 use Filament\Support\Colors\Color;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -22,6 +23,18 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
 {
+    public function boot(): void
+    {
+        // Filament собирает панель для своих маршрутов раньше, чем загружаются провайдеры модулей.
+        // Если модуль упал при загрузке, забываем эту панель: при первом обращении она соберётся
+        // заново, уже без разделов этого модуля.
+        $this->app->booted(function (): void {
+            if ($this->app->make(ModuleManager::class)->failures() !== []) {
+                $this->app->forgetInstance(PanelRegistry::class);
+            }
+        });
+    }
+
     public function panel(Panel $panel): Panel
     {
         $panel = $panel
@@ -59,8 +72,10 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
             ]);
 
+        $modules = app(ModuleManager::class);
+
         // Каждый включённый модуль добавляет свои разделы админки из src/Filament.
-        foreach (app(ModuleManager::class)->enabled() as $module) {
+        foreach (array_diff_key($modules->enabled(), $modules->failures()) as $module) {
             $namespace = $module->namespace().'Filament\\';
 
             foreach (['Resources', 'Pages', 'Widgets'] as $type) {
