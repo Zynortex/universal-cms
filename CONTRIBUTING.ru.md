@@ -12,7 +12,7 @@
 
 ## Окружение для разработки
 
-Нужны PHP 8.4+, composer и расширения из README (для тестов хватает `pdo_sqlite`).
+Нужны PHP 8.4.1+, composer и расширения из README (для тестов хватает `pdo_sqlite`).
 
 ```bash
 git clone https://github.com/<владелец>/universal-cms.git

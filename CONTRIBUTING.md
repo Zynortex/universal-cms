@@ -12,7 +12,7 @@ Thank you for helping Universal CMS. This page has what you need to get a change
 
 ## Development setup
 
-To look around, `docker compose up` is enough (see the [README](README.md)). For development you need PHP 8.4+, Composer and the PHP extensions from the README; `pdo_sqlite` is enough for the tests.
+To look around, `docker compose up` is enough (see the [README](README.md)). For development you need PHP 8.4.1+, Composer and the PHP extensions from the README; `pdo_sqlite` is enough for the tests.
 
 ```bash
 git clone https://github.com/<owner>/universal-cms.git

@@ -45,7 +45,7 @@ class InstallerTest extends TestCase
     {
         $this->get('/')->assertRedirect(route('install.show'));
         $this->get('/admin')->assertRedirect(route('install.show'));
-        $this->get('/install?lang=ru')->assertOk()->assertSee('Установка CMS')->assertSee('PHP 8.4.0 или новее');
+        $this->get('/install?lang=ru')->assertOk()->assertSee('Установка CMS')->assertSee('PHP 8.4.1 или новее');
     }
 
     public function test_installer_language_comes_from_browser_or_link(): void
