@@ -38,7 +38,7 @@ return [
         'site_description' => 'Sayt tavsifi',
         'site_description_hint' => 'O‘z tavsifi bo‘lmagan sahifalarda description meta-tegida ishlatiladi.',
         'locale' => 'Til',
-        'locale_hint' => 'Sayt va boshqaruv panelining tili. Sahifalar va yozuvlar tarjima qilinmaydi.',
+        'locale_hint' => 'Admin panel va qo‘shimchasiz sahifalar tili.',
         'appearance' => 'Ko‘rinish',
         'theme' => 'Mavzu',
         'proxy' => 'Proksi',

@@ -183,10 +183,10 @@ def add_field(page, label, kind, inside=None, switches=()):
     return field
 
 
-def choose(page, label, option):
+def choose(page, name, option):
     """Picks an option of a select in the open window and waits until the window is updated."""
     with page.expect_response(lambda r: '/livewire' in r.url):
-        page.locator('.fi-modal').get_by_label(label, exact=True).select_option(label=option)
+        page.locator(f'.fi-modal select[id$=".{name}"]').select_option(label=option)
 
 
 def content(page):
@@ -252,9 +252,9 @@ def content(page):
     page.wait_for_url(re.compile(r'/admin/content-types/\d+/edit'))
     page.wait_for_load_state('networkidle')
     page.get_by_role('button', name='Fields and data').click()
-    page.get_by_role('button', name='Change the kind of a field').click()
-    choose(page, 'Field', 'Price')
-    choose(page, 'New kind', 'Text')
+    page.locator('.fi-dropdown-list-item', has_text='Change the kind of a field').click()
+    choose(page, 'field', 'Price')
+    choose(page, 'kind', 'Text')
     page.get_by_text('Filled values: 1, will be converted: 1.').wait_for()
     page.screenshot(path='/build/hosting-content-convert.png')
     page.locator('.fi-modal button[type=submit]').last.click()
@@ -266,7 +266,7 @@ def content(page):
     # The type is saved to a file and read back.
     page.get_by_role('button', name='Fields and data').click()
     with page.expect_download() as download:
-        page.get_by_role('button', name='Export to a file').click()
+        page.locator('.fi-dropdown-list-item', has_text='Export to a file').click()
     with open(download.value.path(), 'rb') as saved:
         data = json.loads(saved.read())
     check('content: the type is exported', data['key'] == 'apartments' and [f['key'] for f in data['fields']] == ['price', 'about', 'photo', 'rooms'], data)

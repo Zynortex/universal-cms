@@ -1,5 +1,6 @@
 <?php
 
+use App\Cms\Alternates;
 use App\Cms\Content\Links;
 use App\Cms\Content\NoEntries;
 use App\Cms\Hooks;
@@ -36,7 +37,19 @@ if (! function_exists('cms_menu')) {
             ], $items);
         };
 
-        return $clean(Menu::query()->where('location', $location)->value('items') ?? []);
+        return $clean(Menu::query()->where('location', $location)->first()?->inCurrentLanguage()->items ?? []);
+    }
+}
+
+if (! function_exists('cms_languages')) {
+    /**
+     * Языки сайта для переключателя, пусто у сайта с одним языком.
+     *
+     * @return array<int, array{locale: string, name: string, url: string, current: bool}>
+     */
+    function cms_languages(): array
+    {
+        return app(Alternates::class)->switcher();
     }
 }
 

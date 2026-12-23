@@ -19,9 +19,12 @@
     <header class="site-header">
         <div class="wrap">
             <a class="logo" href="{{ url('/') }}">{{ $siteName }}</a>
-            @if ($button)
-                <a class="button button-small" href="{{ $button }}">{{ theme_setting('button_label') ?? __('theme-landing::site.contact') }}</a>
-            @endif
+            <div class="header-side">
+                @include('theme::partials.languages')
+                @if ($button)
+                    <a class="button button-small" href="{{ $button }}">{{ theme_setting('button_label') ?? __('theme-landing::site.contact') }}</a>
+                @endif
+            </div>
         </div>
     </header>
 

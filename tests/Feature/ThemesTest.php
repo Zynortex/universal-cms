@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Cms\Themes\ThemeManager;
 use App\Cms\Themes\ThemeSettings;
 use App\Filament\Pages\SiteSettings;
 use App\Models\Menu;
@@ -28,19 +27,6 @@ class ThemesTest extends TestCase
         parent::setUp();
 
         $this->setting(['site_name' => 'Мастерская', 'site_description' => 'Мебель на заказ']);
-    }
-
-    protected function useTheme(string $theme, array $values = []): void
-    {
-        $this->setting(['theme' => $theme, 'theme_'.$theme => $values]);
-        // Шаблоны темы подключаются при запуске сайта, поэтому запускаем его заново.
-        app()->forgetInstance(ThemeSettings::class);
-        app('view')->getFinder()->flush();
-        app('view')->replaceNamespace('theme', app(ThemeManager::class)->viewPaths());
-
-        foreach (app(ThemeManager::class)->langPaths() as $namespace => $path) {
-            app('translator')->addNamespace($namespace, $path);
-        }
     }
 
     #[TestWith(['landing'])]

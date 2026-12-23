@@ -8,6 +8,7 @@ use App\Cms\Themes\ThemeManager;
 use App\Filament\Resources\Menus\Pages\CreateMenu;
 use App\Filament\Resources\Menus\Pages\EditMenu;
 use App\Filament\Resources\Menus\Pages\ListMenus;
+use App\Filament\Resources\Menus\Pages\TranslateMenu;
 use App\Models\Menu;
 use BackedEnum;
 use Closure;
@@ -61,24 +62,41 @@ class MenuResource extends Resource
                     ->options(fn () => app(ThemeManager::class)->menuLocations())
                     ->required()
                     ->unique(ignoreRecord: true),
-                Repeater::make('items')
-                    ->label(__('admin.menus.items'))
-                    ->schema([
-                        ...static::itemFields(),
-                        Repeater::make('children')
-                            ->label(__('admin.menus.children'))
-                            ->schema(static::itemFields())
-                            ->collapsible()
-                            ->collapsed()
-                            ->itemLabel(fn (array $state) => $state['label'] ?? null)
-                            ->defaultItems(0)
-                            ->columnSpanFull(),
-                    ])
+                static::itemsRepeater(),
+            ]);
+    }
+
+    protected static function itemsRepeater(): Repeater
+    {
+        return Repeater::make('items')
+            ->label(__('admin.menus.items'))
+            ->schema([
+                ...static::itemFields(),
+                Repeater::make('children')
+                    ->label(__('admin.menus.children'))
+                    ->schema(static::itemFields())
                     ->collapsible()
+                    ->collapsed()
                     ->itemLabel(fn (array $state) => $state['label'] ?? null)
                     ->defaultItems(0)
                     ->columnSpanFull(),
-            ]);
+            ])
+            ->collapsible()
+            ->itemLabel(fn (array $state) => $state['label'] ?? null)
+            ->defaultItems(0)
+            ->columnSpanFull();
+    }
+
+    /** @return array<int, Component> */
+    public static function translationForm(Menu $record): array
+    {
+        return [static::itemsRepeater()];
+    }
+
+    /** @return array<int, Component> */
+    public static function translationAside(Menu $record): array
+    {
+        return [];
     }
 
     /** @return array<int, Component> */
@@ -114,6 +132,7 @@ class MenuResource extends Resource
             'index' => ListMenus::route('/'),
             'create' => CreateMenu::route('/create'),
             'edit' => EditMenu::route('/{record}/edit'),
+            'translate' => TranslateMenu::route('/{record}/translate/{locale}'),
         ];
     }
 }

@@ -11,6 +11,8 @@
         'type' => $section('meta_type') ?: 'website',
         'image' => $section('meta_image') ?: null,
         'published' => $section('meta_published') ?: null,
+        // Адреса на других языках: язык => адрес. У второй страницы списка их нет, номера страниц в языках не совпадают.
+        'alternates' => $page > 1 ? [] : app(\App\Cms\Alternates::class)->all(),
     ];
 @endphp
 <meta charset="utf-8">

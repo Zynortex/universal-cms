@@ -12,6 +12,7 @@
             <a class="logo" href="{{ url('/') }}">{{ $siteName }}</a>
             @include('theme::partials.menu', ['items' => cms_menu('main'), 'class' => 'main-menu'])
             @includeIf('search::form')
+            @include('theme::partials.languages')
         </div>
     </header>
 
