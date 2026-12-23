@@ -103,6 +103,8 @@ Use **System → Modules** or `php artisan cms:module {list|enable|disable|unins
 | `front.resolve` | filter | answer a site address: `fn ($response, string $path) => $response ?? ...` |
 | `home.blocks` | filter | add blocks to the theme's default home page |
 | `sitemap.urls` | filter | add addresses to `/sitemap.xml` |
+| `robots.txt` | filter | change the text of `/robots.txt` |
+| `theme.head` | filter | add tags to the `<head>` of every page: `fn (string $html, array $meta) => $html.'<meta …>'` |
 | `admin.settings.fields` | filter | add fields to the settings page |
 | `permissions` | filter | change the list of permissions |
 | `content.html` | filter | process the HTML of a page or post before output |
@@ -122,6 +124,8 @@ themes/my-theme/
   assets/                 CSS, JS, images: {{ theme_asset('style.css') }}
   lang/                   translations: __('theme-my-theme::file.key')
 ```
+
+Put `@include('theme::partials.head')` into the `<head>` of the layout: it prints the encoding, the title, the description and the tags that modules add through `theme.head`. A page template describes itself with sections, all optional: `title`, `meta_description`, `canonical`, `meta_type` (`article` for a post), `meta_image`, `meta_published`. The hook gets them as `$meta` with the keys `title`, `description`, `url`, `type`, `image`, `published`. The values are plain text, so escape them.
 
 Missing templates are taken from the `default` theme. `lang/{locale}.json` translates the texts of `theme.json`, just as it does for modules. Template helpers: `cms_setting()`, `cms_menu('main')`, `cms_filter()`, `theme_asset()`.
 

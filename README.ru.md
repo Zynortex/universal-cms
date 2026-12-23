@@ -113,6 +113,8 @@ class ShopServiceProvider extends ModuleServiceProvider
 | `front.resolve` | фильтр | ответить на адрес сайта: `fn ($response, string $path) => $response ?? ...` |
 | `home.blocks` | фильтр | добавить блоки на стандартную главную темы |
 | `sitemap.urls` | фильтр | добавить адреса в `/sitemap.xml` |
+| `robots.txt` | фильтр | изменить текст `/robots.txt` |
+| `theme.head` | фильтр | добавить теги в `<head>` каждой страницы: `fn (string $html, array $meta) => ...` |
 | `admin.settings.fields` | фильтр | добавить поля на страницу настроек |
 | `permissions` | фильтр | изменить список прав |
 | `content.html` | фильтр | обработать HTML страницы или записи перед выводом |
@@ -132,6 +134,8 @@ themes/my-theme/
   assets/                 CSS, JS, картинки: {{ theme_asset('style.css') }}
   lang/                   переводы: __('theme-my-theme::файл.ключ')
 ```
+
+В `<head>` макета подключите `@include('theme::partials.head')`: он выводит заголовок, описание и теги модулей.
 
 Недостающие шаблоны берутся из темы `default`. Помощники для шаблонов: `cms_setting()`, `cms_menu('main')`, `cms_filter()`, `theme_asset()`.
 

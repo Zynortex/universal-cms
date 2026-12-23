@@ -44,7 +44,31 @@ def forms(page):
     check('the submission is saved and the error is visible to the owner', 'Anna' in text and 'Telegram:' in text and 'test-token' not in text, text)
 
 
-SCENARIOS = {'forms': forms}
+def seo(page):
+    """robots.txt and a redirect are answered by the CMS, not by files of the web server."""
+    page.goto(BASE + '/admin/seo')
+    page.wait_for_load_state('networkidle')
+    page.locator('textarea[id$="seo_robots"]').fill('User-agent: *\nDisallow: /private')
+    submit(page)
+    page.get_by_text('Settings saved').first.wait_for()
+    check('robots.txt is edited in the admin panel', page.request.get(BASE + '/robots.txt').text() == 'User-agent: *\nDisallow: /private\n')
+
+    page.goto(BASE + '/admin/redirects')
+    page.wait_for_load_state('networkidle')
+    page.locator('main button', has_text='New').first.click()
+    page.locator('.fi-modal input[id$="from"]').fill('/Old/page.html?id=5')
+    page.locator('.fi-modal input[id$="to"]').fill('/blog')
+    page.locator('.fi-modal button[type=submit]').first.click()
+    page.locator('tr', has_text='/old/page.html?id=5').wait_for()
+    answer = page.request.get(BASE + '/old/page.html?id=5', max_redirects=0)
+    check('an old address answers 301', (answer.status, answer.headers.get('location')) == (301, BASE.partition('.test')[2] + '/blog'), f'{answer.status} {answer.headers}')
+    page.reload()
+    check('the visit is counted', re.search(r'/blog\s+1\s', page.locator('tr', has_text='/old/page.html?id=5').inner_text()) is not None)
+    html = page.request.get(BASE + '/blog').text()
+    check('pages have Open Graph and canonical', f'<link rel="canonical" href="{BASE}/blog">' in html and 'property="og:title"' in html)
+
+
+SCENARIOS = {'forms': forms, 'seo': seo}
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
