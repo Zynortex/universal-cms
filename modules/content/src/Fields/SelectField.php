@@ -94,7 +94,7 @@ class SelectField extends FieldType
     }
 
     /** Есть ли такой вариант, проверяет форма. Здесь не проверяем: иначе пропал бы выбор, который владелец убрал из списка. */
-    public function clean(mixed $value, Field $field): mixed
+    public function clean(mixed $value, Field $field, mixed $old = null): mixed
     {
         return is_scalar($value) && preg_match('/^[a-z0-9_-]{1,100}$/', (string) $value) ? (string) $value : null;
     }
@@ -108,5 +108,10 @@ class SelectField extends FieldType
     public function searchText(mixed $stored, Field $field): string
     {
         return (string) $this->value($stored, $field);
+    }
+
+    public function indexColumn(): ?string
+    {
+        return 'v_string';
     }
 }

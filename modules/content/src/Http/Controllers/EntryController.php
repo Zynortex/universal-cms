@@ -27,7 +27,7 @@ class EntryController
         }
 
         return $type->has_archive ? self::page($type, 'index', [
-            'entries' => Entry::query()->ofType($type->key)->published()->latest('published_at')->latest('id')->paginate($type->per_page),
+            'entries' => cms_entries($type->key)->paginate(),
         ]) : null;
     }
 

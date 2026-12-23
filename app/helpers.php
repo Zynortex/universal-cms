@@ -1,12 +1,14 @@
 <?php
 
 use App\Cms\Content\Links;
+use App\Cms\Content\NoEntries;
 use App\Cms\Hooks;
 use App\Cms\Settings;
 use App\Cms\Subfolder;
 use App\Cms\Themes\ThemeManager;
 use App\Cms\Themes\ThemeSettings;
 use App\Models\Menu;
+use Modules\Content\EntryQuery;
 
 if (! function_exists('cms_setting')) {
     function cms_setting(string $key, mixed $default = null): mixed
@@ -35,6 +37,19 @@ if (! function_exists('cms_menu')) {
         };
 
         return $clean(Menu::query()->where('location', $location)->value('items') ?? []);
+    }
+}
+
+if (! function_exists('cms_entries')) {
+    /**
+     * Опубликованные записи своего типа: cms_entries('event')->where('city', 'Самарканд')->orderBy('starts_at')->limit(3)->get().
+     * Если модуль "Типы контента" выключен, результат пустой.
+     *
+     * @return EntryQuery|NoEntries
+     */
+    function cms_entries(string $type): object
+    {
+        return app()->bound('cms.entries') ? app('cms.entries')($type) : new NoEntries;
     }
 }
 

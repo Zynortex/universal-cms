@@ -24,9 +24,11 @@ use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 use Modules\Content\Field;
+use Modules\Content\Fields\SelectField;
 use Modules\Content\Fields\ToggleField;
 use Modules\Content\Filament\Resources\Entries\Pages\CreateEntry;
 use Modules\Content\Filament\Resources\Entries\Pages\EditEntry;
@@ -173,10 +175,12 @@ class EntryResource extends Resource
                     ->formatStateUsing(fn (string $state) => Entry::statuses()[$state] ?? $state)
                     ->color(fn (string $state) => $state === 'published' ? 'success' : 'gray'),
                 TextColumn::make('published_at')->label(__('content::content.entries.published_at'))->dateTime(__('admin.formats.datetime'))->sortable(),
+                ...static::filterColumns(),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
                 SelectFilter::make('status')->label(__('content::content.entries.status'))->options(Entry::statuses()),
+                ...static::fieldFilters(),
             ])
             ->recordActions([
                 Action::make('view')
@@ -187,6 +191,47 @@ class EntryResource extends Resource
                 EditAction::make(),
             ])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
+    }
+
+    /** @return array<int, TextColumn> поля, отмеченные для фильтров, видны и в списке админки */
+    protected static function filterColumns(): array
+    {
+        $fields = array_filter(static::type()?->activeFields() ?? [], fn (Field $field) => $field->filter && $field->isIndexed());
+
+        return array_values(array_map(fn (Field $field) => TextColumn::make('field_'.$field->key)
+            ->label($field->label)
+            ->state(fn (Entry $record) => ($value = $record->field($field->key)) === null ? null : html_entity_decode($field->kind()->render($value, $field)))
+            ->toggleable()
+            ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy(DB::table('content_entry_index')
+                ->select($field->kind()->indexColumn())
+                ->whereColumn('entry_id', 'content_entries.id')
+                ->where('field', $field->key)
+                ->limit(1), $direction)), $fields));
+    }
+
+    /** @return array<int, SelectFilter> */
+    protected static function fieldFilters(): array
+    {
+        $filters = [];
+
+        foreach (static::type()?->activeFields() ?? [] as $key => $field) {
+            $options = match (true) {
+                ! $field->isIndexed() => null,
+                $field->kind() instanceof SelectField => $field->kind()->choices($field),
+                $field->kind() instanceof ToggleField => [1 => __('content::content.yes'), 0 => __('content::content.no')],
+                default => null,
+            };
+
+            if ($options) {
+                $filters[] = SelectFilter::make('field_'.$key)->label($field->label)->options($options)->query(
+                    fn (Builder $query, array $data) => filled($data['value'] ?? null)
+                        ? $query->whereIn('content_entries.id', DB::table('content_entry_index')->select('entry_id')->where('field', $key)->where($field->kind()->indexColumn(), $data['value']))
+                        : $query,
+                );
+            }
+        }
+
+        return $filters;
     }
 
     public static function getPages(): array

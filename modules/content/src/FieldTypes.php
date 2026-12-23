@@ -7,7 +7,11 @@ use InvalidArgumentException;
 use Modules\Content\Fields\DateField;
 use Modules\Content\Fields\FieldType;
 use Modules\Content\Fields\HtmlField;
+use Modules\Content\Fields\ImageField;
+use Modules\Content\Fields\ImagesField;
 use Modules\Content\Fields\NumberField;
+use Modules\Content\Fields\RelationField;
+use Modules\Content\Fields\RepeaterField;
 use Modules\Content\Fields\SelectField;
 use Modules\Content\Fields\TextareaField;
 use Modules\Content\Fields\TextField;
@@ -21,6 +25,7 @@ class FieldTypes
 {
     protected const BUILT_IN = [
         TextField::class, TextareaField::class, HtmlField::class, NumberField::class, DateField::class, ToggleField::class, SelectField::class,
+        ImageField::class, ImagesField::class, RelationField::class, RepeaterField::class,
     ];
 
     /** @var array<string, FieldType>|null */
@@ -54,8 +59,8 @@ class FieldTypes
     }
 
     /** @return array<string, string> ключ => название, для выбора в админке */
-    public function options(): array
+    public function options(bool $nested = false): array
     {
-        return array_map(fn (FieldType $type) => $type->label(), $this->all());
+        return array_map(fn (FieldType $type) => $type->label(), array_filter($this->all(), fn (FieldType $type) => ! $nested || $type->canRepeat()));
     }
 }

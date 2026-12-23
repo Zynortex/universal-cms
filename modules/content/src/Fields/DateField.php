@@ -43,7 +43,7 @@ class DateField extends FieldType
         return $field->setting('time') ? DateTimePicker::make($name)->seconds(false) : DatePicker::make($name);
     }
 
-    public function clean(mixed $value, Field $field): mixed
+    public function clean(mixed $value, Field $field, mixed $old = null): mixed
     {
         return $this->parse($value)?->format($field->setting('time') ? 'Y-m-d H:i:s' : 'Y-m-d');
     }
@@ -67,5 +67,10 @@ class DateField extends FieldType
         } catch (Throwable) {
             return null;
         }
+    }
+
+    public function indexColumn(): ?string
+    {
+        return 'v_date';
     }
 }

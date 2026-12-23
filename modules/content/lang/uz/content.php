@@ -27,6 +27,10 @@ return [
         'date' => 'Sana',
         'toggle' => 'Ha yoki yo‘q',
         'select' => 'Variantlar ro‘yxati',
+        'image' => 'Rasm',
+        'images' => 'Rasmlar to‘plami',
+        'relation' => 'Boshqa yozuvga bog‘lanish',
+        'repeater' => 'Takrorlanuvchi qatorlar',
     ],
     'settings' => [
         'unit' => 'O‘lchov birligi',
@@ -39,6 +43,9 @@ return [
         'option' => 'Nomi',
         'option_value' => 'Kalit',
         'option_value_hint' => 'Bo‘sh qoldiring, u nomdan yasaladi. Yozuvlarda kalit saqlanadi, shuning uchun nomni keyin tuzatish mumkin.',
+        'target' => 'Nima bilan bog‘lash',
+        'multiple' => 'Bir nechta yozuv',
+        'row_fields' => 'Qator maydonlari',
     ],
     'types' => [
         'title' => 'Kontent turlari',
@@ -70,6 +77,8 @@ return [
         'key_hint' => 'Bo‘sh qoldiring, u yozuvdan yasaladi.',
         'help' => 'Muharrir uchun izoh',
         'required' => 'Majburiy',
+        'filter' => 'Filtrlarda ishlatish',
+        'filter_hint' => 'Ro‘yxatlar uchun: “avval arzonlari”, “faqat shu tuman”.',
     ],
     'entries' => [
         'title' => 'Sarlavha',
@@ -88,6 +97,15 @@ return [
         'duplicate' => 'Ikkita maydonning kaliti bir xil: :key.',
         'kind' => 'noma’lum maydon turi: :type.',
         'extra' => 'noma’lum sozlamalar: :keys.',
+        'nested' => 'takrorlanuvchi qatorlar ichiga yana shunday maydon qo‘yib bo‘lmaydi.',
+    ],
+    'targets' => [
+        'page' => 'Sahifalar',
+        'post' => 'Blog yozuvlari',
+    ],
+    'upload' => [
+        'action' => 'Yuklash',
+        'files' => 'Rasmlar',
     ],
     'icons' => [
         'home' => 'Uy',

@@ -25,7 +25,7 @@ class TextareaField extends FieldType
         return Textarea::make($name)->rows(4)->maxLength(self::MAX);
     }
 
-    public function clean(mixed $value, Field $field): mixed
+    public function clean(mixed $value, Field $field, mixed $old = null): mixed
     {
         $value = parent::clean($value, $field);
 

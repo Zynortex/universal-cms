@@ -21,6 +21,12 @@ After saving, the type gets its own section in the menu, its own permission (`En
 | Date | with time or without | a Carbon date |
 | Yes or no | | `true` or `false` |
 | List of options | the options | the text of the chosen option |
+| Picture | | a file from Media: `->url()`, `->alt`, or `null` |
+| Gallery | | a collection of files from Media, in the chosen order |
+| Link to another entry | what to link to: pages, posts or entries of a type; one or several | an entry with `->title` and `->url()`, or a collection of them |
+| Repeating rows | the fields of a row | a collection of rows, each with values by the keys of the fields |
+
+A link to a draft, to an entry with a future date or to a deleted entry gives nothing on the site: only published entries are ever shown. A repeater cannot contain another repeater.
 
 ## When a type changes
 
@@ -50,6 +56,24 @@ If the theme has none of them, the built-in template prints all fields that have
 
 Always print with `{{ }}`: a formatted text is already cleaned and comes out as HTML, everything else is escaped. A field that does not exist or was removed is `null`.
 
+## Lists of entries
+
+`cms_entries()` returns published entries of a type anywhere in a theme or a module:
+
+```blade
+@foreach (cms_entries('apartments')->where('district', 'Yunusabad')->where('price', '<', 60000)->orderBy('price')->limit(3)->get() as $flat)
+    <a href="{{ $flat->url() }}">{{ $flat->title }}</a>
+@endforeach
+```
+
+| Method | |
+|---|---|
+| `where('price', '<', 60000)`, `where('district', 'Yunusabad')`, `whereIn('district', [...])` | conditions; `=`, `!=`, `<`, `<=`, `>`, `>=` |
+| `orderBy('price', 'desc')` | newest entries first, if it is not used |
+| `limit(3)`, `get()`, `first()`, `count()`, `paginate(12)` | |
+
+Besides `title`, `slug`, `published_at`, `created_at` and `id`, conditions work with the fields that are marked **Use in filters** in the type; links to other entries always work. A field that is not marked finds nothing and leaves a note in the log, so the site does not go down. An option of a list can be named by its text or by its key. If the Content types module is off, the result is empty.
+
 ## A new kind of field
 
 A module adds a kind of field with a class:
@@ -75,11 +99,11 @@ class ColorField extends FieldType
         return ColorPicker::make($name);
     }
 
-    public function clean(mixed $value, Field $field): mixed
+    public function clean(mixed $value, Field $field, mixed $old = null): mixed
     {
         return is_string($value) && preg_match('/^#[0-9a-f]{6}$/i', $value) ? $value : null;
     }
 }
 ```
 
-`value()` prepares the value for templates, `render()` prints it in the built-in template and must return escaped HTML, `searchText()` gives the text for the site search, `settingsRules()` and `settingsForm()` describe the settings of the field. The database keeps only the key `color`. While the module is disabled, the field is hidden and its data is kept.
+`value()` prepares the value for templates, `render()` prints it in the built-in template and must return escaped HTML, `searchText()` gives the text for the site search, `indexColumn()` (`v_string`, `v_number` or `v_date`) lets the owner filter by the field, `settingsRules()` and `settingsForm()` describe the settings of the field. The database keeps only the key `color`. While the module is disabled, the field is hidden and its data is kept.

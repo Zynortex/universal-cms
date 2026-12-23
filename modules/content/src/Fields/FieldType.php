@@ -52,8 +52,11 @@ abstract class FieldType
         return array_filter($settings, fn ($value) => $value !== null && $value !== '' && $value !== false);
     }
 
-    /** Значение из формы или API в виде для хранения. Пустое значение: null. */
-    public function clean(mixed $value, Field $field): mixed
+    /**
+     * Значение из формы в виде для хранения. Пустое значение: null.
+     * $old — то, что лежит в записи сейчас.
+     */
+    public function clean(mixed $value, Field $field, mixed $old = null): mixed
     {
         $value = is_scalar($value) ? trim((string) $value) : '';
 
@@ -76,5 +79,43 @@ abstract class FieldType
     public function searchText(mixed $stored, Field $field): string
     {
         return '';
+    }
+
+    /** Столбец индекса, если по полю можно фильтровать: v_string, v_number или v_date. */
+    public function indexColumn(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Значения для индекса. Обычно одно, у множественной связи несколько.
+     *
+     * @return array<int, string|int|float>
+     */
+    public function indexValues(mixed $stored, Field $field): array
+    {
+        return is_scalar($stored) ? [$stored] : [];
+    }
+
+    /** Индекс нужен и без галочки "Использовать в фильтрах". */
+    public function isAlwaysIndexed(): bool
+    {
+        return false;
+    }
+
+    /** Можно ли поставить поле внутрь повторителя. */
+    public function canRepeat(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Файлы медиатеки, на которые ссылается поле: список записей загружает их одним запросом.
+     *
+     * @return array<int, int>
+     */
+    public function mediaIds(mixed $stored, Field $field): array
+    {
+        return [];
     }
 }

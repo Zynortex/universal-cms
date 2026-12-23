@@ -32,7 +32,7 @@ class TypeSchema
 
     public const SLUG = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
-    protected const FIELD_KEYS = ['key', 'type', 'label', 'hint', 'required', 'settings', 'removed'];
+    protected const FIELD_KEYS = ['key', 'type', 'label', 'hint', 'required', 'settings', 'filter', 'removed'];
 
     public function __construct(protected FieldTypes $kinds, protected Locales $locales) {}
 
@@ -74,7 +74,7 @@ class TypeSchema
      * @param  array<int, mixed>  $fields
      * @return array<int, array<string, mixed>>
      */
-    public function fields(array $fields): array
+    public function fields(array $fields, bool $nested = false): array
     {
         $result = [];
         $used = array_filter(array_map(fn ($field) => is_array($field) && is_string($field['key'] ?? null) ? $field['key'] : null, $fields));
@@ -91,7 +91,7 @@ class TypeSchema
                 $used[] = $field['key'];
             }
 
-            $clean = $this->field($field, $name);
+            $clean = $this->field($field, $name, $nested);
 
             if (isset($result[$clean['key']])) {
                 throw new InvalidSchema(__('content::content.errors.duplicate', ['key' => $clean['key']]));
@@ -107,7 +107,7 @@ class TypeSchema
      * @param  array<string, mixed>  $field
      * @return array<string, mixed>
      */
-    protected function field(array $field, string $name): array
+    protected function field(array $field, string $name, bool $nested): array
     {
         $this->onlyKeys($field, self::FIELD_KEYS, $name);
 
@@ -117,6 +117,7 @@ class TypeSchema
             'label' => ['required', 'string', 'max:255'],
             'hint' => ['nullable', 'string', 'max:500'],
             'required' => ['nullable', 'boolean'],
+            'filter' => ['nullable', 'boolean'],
             'removed' => ['nullable', 'boolean'],
             'settings' => ['nullable', 'array'],
         ], $name);
@@ -128,6 +129,14 @@ class TypeSchema
         if ($kind === null) {
             // Поле выключенного модуля уже лежит в базе скрытым: описание не трогаем, но и новых таких не принимаем.
             throw new InvalidSchema($name.': '.__('content::content.errors.kind', ['type' => Str::limit($clean['type'], 60)]));
+        }
+
+        if ($nested && ! $kind->canRepeat()) {
+            throw new InvalidSchema($name.': '.__('content::content.errors.nested'));
+        }
+
+        if ($nested || $kind->indexColumn() === null) {
+            unset($clean['filter']);
         }
 
         $rules = $kind->settingsRules();
