@@ -56,6 +56,8 @@ class TypeTransfer
         }
 
         $data = $this->schema->check(Arr::except($data, ['format', 'version']));
+        // Отдавать ли записи через API, решают на этом сайте, а не в чужом файле.
+        unset($data['in_api']);
 
         // Скрытое поле в файле только запутает: у нового сайта нет данных, которые оно прячет.
         $data['fields'] = $this->visible($data['fields']);

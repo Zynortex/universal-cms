@@ -31,6 +31,8 @@ class ContentServiceProvider extends ModuleServiceProvider
 
     public function bootModule(Hooks $hooks): void
     {
+        $hooks->addFilter('api.resources', fn (array $resources) => $resources + EntryApi::resources());
+
         $hooks->addFilter('page_cache.until', fn (?CarbonInterface $until) => PageCache::earliest($until, Entry::query()->where('status', 'published')));
 
         // Ошибка в чужом файле или недоделанная миграция не должны останавливать сайт.

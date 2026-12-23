@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Cms\Alternates;
+use App\Cms\Api\ApiError;
 use App\Cms\Cache\NotOnSite;
 use App\Cms\Cache\PageCache;
 use App\Cms\Content\HtmlCleaner;
@@ -18,16 +19,22 @@ use App\Cms\UploadLimit;
 use App\Filament\AdminNavigation;
 use App\Filament\Editor\VideoBlock;
 use App\Filament\Editor\VideoBlockExtension;
+use App\Http\Controllers\ApiController;
 use App\Http\Controllers\FrontController;
+use App\Http\Middleware\EnsureInstalled;
+use App\Http\Middleware\PublishScheduled;
 use App\Models\User;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TipTapExtensions\CustomBlockExtension;
 use Filament\Navigation\NavigationManager;
 use Filament\Support\Facades\FilamentTimezone;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -102,12 +109,22 @@ class CmsServiceProvider extends ServiceProvider
         // Маршрут для всех оставшихся адресов сайта регистрируется последним, после маршрутов модулей.
         $this->app->booted(function () {
             if (! $this->app->routesAreCached()) {
+                // Без сессии и cookie: API читают программы, а не вошедшие пользователи.
+                Route::middleware([EnsureInstalled::class, 'throttle:cms-api', PublishScheduled::class])
+                    ->get('api/v1/{path?}', ApiController::class)
+                    ->where('path', '.*')
+                    ->name('api');
+
                 Route::middleware('web')
                     ->get('{path?}', FrontController::class)
                     ->where('path', '.*')
                     ->name('front');
             }
         });
+
+        RateLimiter::for('cms-api', fn (Request $request) => Limit::perMinute(min(10000, max(1, (int) (cms_setting('api_rate_limit') ?: ApiController::RATE_LIMIT))))
+            ->by((string) $request->ip())
+            ->response(fn (Request $request, array $headers) => ApiError::response(429, 'too_many_requests', 'Too many requests. Try again later.', $headers)));
 
         Gate::before(function (User $user, string $ability) {
             return array_key_exists($ability, $this->app->make(Permissions::class)->all()) && $user->hasPermission($ability)

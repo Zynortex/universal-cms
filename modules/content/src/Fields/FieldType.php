@@ -176,4 +176,12 @@ abstract class FieldType
     {
         return $this->toText($stored, $field);
     }
+
+    /** Значение для REST API: только то, что можно записать в JSON. Своему виду поля со сложным значением нужен свой метод. */
+    public function forApi(mixed $stored, Field $field): mixed
+    {
+        $value = $this->value($stored, $field);
+
+        return is_scalar($value) ? $value : null;
+    }
 }

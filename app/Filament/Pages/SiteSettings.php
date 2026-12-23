@@ -10,6 +10,7 @@ use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
 use App\Cms\Themes\ThemeSettings;
 use App\Cms\TrustedProxies;
+use App\Http\Controllers\ApiController;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -132,6 +133,15 @@ class SiteSettings extends Page
                     Toggle::make('page_cache')
                         ->label(__('admin.settings.page_cache'))
                         ->helperText(__('admin.settings.page_cache_hint')),
+                ]),
+            Section::make(__('admin.settings.api'))
+                ->schema([
+                    Toggle::make('api_enabled')
+                        ->label(__('admin.settings.api_enabled'))
+                        ->helperText(__('admin.settings.api_hint', ['url' => url('api/v1')])),
+                    TextInput::make('api_rate_limit')
+                        ->label(__('admin.settings.api_limit'))
+                        ->integer()->minValue(1)->maxValue(10000)->placeholder((string) ApiController::RATE_LIMIT),
                 ]),
             Section::make(__('admin.settings.proxy'))
                 ->description(fn () => app(TrustedProxies::class)->hint(request()))

@@ -50,4 +50,9 @@ class ImageField extends ImagesField
     {
         return true;
     }
+
+    public function forApi(mixed $stored, Field $field): mixed
+    {
+        return parent::forApi($stored, $field)[0] ?? null;
+    }
 }

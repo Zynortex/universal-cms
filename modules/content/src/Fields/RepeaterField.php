@@ -221,4 +221,14 @@ class RepeaterField extends FieldType
 
         return implode("\n", $lines);
     }
+
+    public function forApi(mixed $stored, Field $field): mixed
+    {
+        $fields = $this->fields($field);
+
+        return array_map(
+            fn (array $row) => array_map(fn (Field $nested) => $nested->kind()->forApi($row[$nested->key] ?? null, $nested), $fields),
+            array_values(array_filter(is_array($stored) ? $stored : [], is_array(...))),
+        );
+    }
 }

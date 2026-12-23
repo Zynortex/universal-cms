@@ -62,6 +62,8 @@ return [
         'per_page' => 'Entries per page',
         'has_archive' => 'Show the list of entries on the site',
         'has_archive_hint' => 'If it is off, only the entries themselves open.',
+        'in_api' => 'Give the entries through the API',
+        'in_api_hint' => 'Works when the API is on in the settings of the site. Only published entries are given.',
         'entries' => 'Entries',
         'open' => 'Open on the site',
         'has_entries' => 'This type has entries: :count. Delete them first.',

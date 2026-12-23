@@ -83,4 +83,10 @@ class HtmlField extends FieldType
     {
         return is_string($stored) ? TextDiff::fromHtml($stored) : '';
     }
+
+    /** Без вставок модулей: форма из текста вне сайта всё равно не работает. */
+    public function forApi(mixed $stored, Field $field): mixed
+    {
+        return is_string($stored) ? app(HtmlCleaner::class)->clean($stored) : null;
+    }
 }

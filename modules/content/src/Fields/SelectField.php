@@ -137,4 +137,11 @@ class SelectField extends FieldType
     {
         return is_scalar($stored) ? $this->choices($field)[(string) $stored] ?? (string) $stored : '';
     }
+
+    public function forApi(mixed $stored, Field $field): mixed
+    {
+        $label = $this->value($stored, $field);
+
+        return $label === null ? null : ['value' => $stored, 'label' => $label];
+    }
 }

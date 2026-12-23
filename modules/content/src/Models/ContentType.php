@@ -17,7 +17,7 @@ class ContentType extends Model
 {
     use Translatable;
 
-    protected $fillable = ['key', 'slug', 'title', 'singular', 'icon', 'has_archive', 'per_page', 'home_count', 'fields'];
+    protected $fillable = ['key', 'slug', 'title', 'singular', 'icon', 'has_archive', 'per_page', 'home_count', 'in_api', 'fields'];
 
     /** @var array<string, Field>|null */
     protected ?array $fieldObjects = null;
@@ -27,7 +27,7 @@ class ContentType extends Model
 
     protected function casts(): array
     {
-        return ['has_archive' => 'boolean', 'per_page' => 'integer', 'home_count' => 'integer', 'fields' => 'array', 'schema_version' => 'integer', 'task' => 'array'];
+        return ['has_archive' => 'boolean', 'in_api' => 'boolean', 'per_page' => 'integer', 'home_count' => 'integer', 'fields' => 'array', 'schema_version' => 'integer', 'task' => 'array'];
     }
 
     protected static function booted(): void
