@@ -157,7 +157,11 @@ New hooks in 0.1.3:
 - `content-types.fields`: add a kind of field for content types;
 - `entry.saving`, `entry.saved`, `entry.deleted`: react to entries of content types;
 - `translation.saved`, `translation.deleted`: react to translations;
-- `site.alternates`: change the addresses of the open page in other languages.
+- `site.alternates`: change the addresses of the open page in other languages;
+- `content.changed`: react to any change of what visitors see;
+- `page_cache.skip`, `page_cache.until`: keep a request away from ready pages, say when they get old;
+- `api.resources`: add a section to the REST API;
+- `cms.updated`: do something after an update of the CMS.
 
 New hooks in 0.1.2:
 
