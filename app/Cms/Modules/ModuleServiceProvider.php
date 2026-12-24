@@ -37,8 +37,11 @@ class ModuleServiceProvider extends ServiceProvider
 
     final public function boot(): void
     {
+        $modules = $this->app->make(ModuleManager::class);
+        $modules->bootWaiting($this->module);
+
         // Ошибка одного модуля не должна ронять сайт: менеджер запишет её в лог и покажет в админке.
-        $this->app->make(ModuleManager::class)->isolate($this->module, $this->bootStandardParts(...));
+        $modules->isolate($this->module, $this->bootStandardParts(...));
     }
 
     private function bootStandardParts(): void

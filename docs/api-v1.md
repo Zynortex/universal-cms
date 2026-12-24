@@ -107,7 +107,7 @@ An error in a handler is not caught, except where the table says so.
 | `version` | yes | `1.2.3`. A zip with a higher version updates the module |
 | `description` | | One sentence, translated in the same way |
 | `requires` | | `cms`: a version range such as `^0.1`. `modules`: name => version range |
-| `provider` | | The class of the provider. Without it the CMS uses `ModuleServiceProvider` and loads only the standard folders |
+| `provider` | | The class of the provider. Without it the CMS uses `ModuleServiceProvider` and loads only the standard folders. Any number of modules may do without it |
 | `namespace` | | The namespace of `src/`. By default `Modules\Shop\` for `shop` and `Modules\MyShop\` for `my-shop` |
 | `permissions` | | Permission => title |
 | `core` | | `true`: the module cannot be switched off. Only for modules that come with the CMS |

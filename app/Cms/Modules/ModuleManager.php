@@ -32,6 +32,9 @@ class ModuleManager
     /** @var array<string, true> */
     protected array $registered = [];
 
+    /** @var array<string, ModuleServiceProvider> модули без своего провайдера, которые ещё не загрузились */
+    protected array $waiting = [];
+
     /** @var array<string, string> модули, которые не удалось загрузить: имя => причина */
     protected array $failures = [];
 
@@ -183,8 +186,48 @@ class ModuleManager
         }
 
         $provider->setModule($module);
-        $this->app->register($provider);
+        $class === ModuleServiceProvider::class ? $this->registerWithoutProvider($module, $provider) : $this->app->register($provider);
         $this->registered[$module->name] = true;
+    }
+
+    /**
+     * Laravel помнит по одному провайдеру на класс, а у модулей без своего провайдера класс общий:
+     * второй такой модуль он бы молча пропустил. Поэтому загружаем их сами.
+     */
+    protected function registerWithoutProvider(Module $module, ModuleServiceProvider $provider): void
+    {
+        $provider->register();
+
+        if ($this->app->isBooted()) {
+            $provider->boot();
+
+            return;
+        }
+
+        if ($this->waiting === []) {
+            $this->app->booted(fn () => $this->bootWaiting());
+        }
+
+        $this->waiting[$module->name] = $provider;
+    }
+
+    /**
+     * Загружает модули без своего провайдера, которые стоят в очереди раньше указанного: он может зависеть от них.
+     *
+     * @internal вызывает ModuleServiceProvider::boot()
+     */
+    public function bootWaiting(?Module $before = null): void
+    {
+        foreach (array_keys($this->registered) as $name) {
+            if ($name === $before?->name) {
+                return;
+            }
+
+            if ($provider = $this->waiting[$name] ?? null) {
+                unset($this->waiting[$name]);
+                $provider->boot();
+            }
+        }
     }
 
     public function registerAutoloader(Module $module): void
