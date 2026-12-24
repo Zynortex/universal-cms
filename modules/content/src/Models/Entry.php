@@ -3,6 +3,8 @@
 namespace Modules\Content\Models;
 
 use App\Cms\Content\HasRevisions;
+use App\Cms\Content\Searchable;
+use App\Cms\Content\SearchIndex;
 use App\Cms\Content\Translatable;
 use App\Cms\Hooks;
 use App\Models\Media;
@@ -32,7 +34,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class Entry extends Model
 {
-    use HasRevisions, Translatable {
+    use HasRevisions, Searchable, Translatable {
         describeRevision as protected describeOwnFields;
         restorable as protected restorableFields;
         revisionText as protected fieldText;
@@ -58,6 +60,11 @@ class Entry extends Model
             'draft' => __('content::content.statuses.draft'),
             'published' => __('content::content.statuses.published'),
         ];
+    }
+
+    public function searchColumns(): array
+    {
+        return ['title', 'search_text'];
     }
 
     protected function casts(): array
@@ -177,6 +184,7 @@ class Entry extends Model
         $this->search_text = $this->searchText();
         DB::table('content_entries')->where('id', $this->getKey())->update(Arr::only($this->getAttributes(), ['data', 'search_text', 'schema_version']));
         $this->reindex();
+        app(SearchIndex::class)->update($this);
     }
 
     /** Первая картинка записи: для соцсетей и, если поле отмечено для списка, для карточки. */

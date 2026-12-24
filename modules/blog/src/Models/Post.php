@@ -4,6 +4,7 @@ namespace Modules\Blog\Models;
 
 use App\Cms\Content\CleanHtml;
 use App\Cms\Content\HasRevisions;
+use App\Cms\Content\Searchable;
 use App\Cms\Content\Translatable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Post extends Model
 {
-    use HasRevisions, Translatable {
+    use HasRevisions, Searchable, Translatable {
         revisionText as protected fieldText;
     }
 
@@ -25,6 +26,11 @@ class Post extends Model
         'title', 'slug', 'excerpt', 'body', 'cover', 'category_id', 'user_id',
         'status', 'published_at', 'meta_title', 'meta_description',
     ];
+
+    public function searchColumns(): array
+    {
+        return ['title', 'excerpt', 'body'];
+    }
 
     /** @return array<string, string> статус => название */
     public static function statuses(): array

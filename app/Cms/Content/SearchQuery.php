@@ -12,6 +12,7 @@ use Pdo\Sqlite;
 /**
  * Поисковый запрос посетителя. Модули получают его в фильтре "search.results" и ищут в своих таблицах методом find().
  * Работает одинаково на SQLite, MySQL и MariaDB: регистр, "ё" и вид апострофа в узбекских словах не важны.
+ * На большом сайте слова ищет индекс, см. SearchIndex.
  */
 class SearchQuery
 {
@@ -60,9 +61,6 @@ class SearchQuery
             return collect();
         }
 
-        $sqlite = $query->getConnection()->getDriverName() === 'sqlite' && $this->prepareSqlite($query->getConnection());
-        $grammar = $query->getQuery()->getGrammar();
-
         $model = $query->getModel();
         // На другом языке слова ищем в переводах, а какие записи показывать, решает исходный запрос.
         $translated = in_array(Translatable::class, class_uses_recursive($model), true) && app(Locales::class)->isTranslated();
@@ -74,7 +72,15 @@ class SearchQuery
             $source = $query;
         }
 
-        foreach ($this->words as $word) {
+        $indexed = app(SearchIndex::class)->find($source->getModel(), $this->words);
+        $sqlite = $indexed === null && $query->getConnection()->getDriverName() === 'sqlite' && $this->prepareSqlite($query->getConnection());
+        $grammar = $query->getQuery()->getGrammar();
+
+        if ($indexed !== null) {
+            $source->whereIntegerInRaw($source->getModel()->getQualifiedKeyName(), $indexed);
+        }
+
+        foreach ($indexed === null ? $this->words : [] as $word) {
             // Знаки, которые в HTML записываются иначе (& и &amp;), и любой апостроф заменяем подстановкой: точно проверим ниже.
             $like = '%'.strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_', '&' => '%', '<' => '%', '>' => '%', '"' => '%', "'" => '%']).'%';
 
@@ -92,7 +98,10 @@ class SearchQuery
 
         $key = $model->getKeyName();
 
-        return (clone $query)->limit($limit)->pluck($query->getModel()->getQualifiedKeyName())
+        // Номера уже известны: их быстрее всего прочитать по первичному ключу.
+        $list = $indexed !== null && ! $translated ? (clone $query)->toBase() : Rows::light($query);
+
+        return $list->limit($limit)->pluck($model->getQualifiedKeyName())
             ->chunk(self::CHUNK)
             ->flatMap(function (Collection $ids) use ($query, $key, $columns, $model, $translated): Collection {
                 $models = $query->getModel()->newQuery()->with($query->getEagerLoads())->findMany($ids)->keyBy($key);

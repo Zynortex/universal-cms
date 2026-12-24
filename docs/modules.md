@@ -41,7 +41,7 @@ A `/search` page and, in themes that support it, a search box in the header.
 
 - It looks through published pages, posts and albums. Letter case, `ё` and the kind of apostrophe in Uzbek words do not matter. A result contains every word of the query.
 - Matches in titles go first, then newer material. The words are highlighted, ten results per page.
-- It works the same on SQLite, MySQL and MariaDB without extra services. Each source gives at most 200 results, to fit into the memory of cheap hosting. For a site with tens of thousands of posts, use an external search service.
+- It works the same on SQLite, MySQL and MariaDB without extra services. Each source gives at most 200 results, to fit into the memory of cheap hosting. When one kind of records passes 2,000, the CMS builds an index of words, and a word is then found by its beginning: see [Big sites](performance.md#search-on-a-big-site).
 
 The module does not know other modules. To make your content searchable, see [Search](extending.md#search).
 

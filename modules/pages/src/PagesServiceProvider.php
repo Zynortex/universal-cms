@@ -3,6 +3,7 @@
 namespace Modules\Pages;
 
 use App\Cms\Api\ApiResource;
+use App\Cms\Content\SearchIndex;
 use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
@@ -27,9 +28,10 @@ class PagesServiceProvider extends ModuleServiceProvider
 
         $hooks->addFilter('sitemap.sources', fn (array $sources) => $sources + ['pages' => new SitemapSource(fn () => Page::query()->published())]);
 
+        $this->app->make(SearchIndex::class)->add(Page::class);
         $hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
             ...$results,
-            ...$query->find(Page::query()->published()->latest('updated_at'), ['title', 'body'])->map(fn (Page $page) => [
+            ...$query->find(Page::query()->published()->latest('updated_at'), (new Page)->searchColumns())->map(fn (Page $page) => [
                 'title' => $page->title,
                 'url' => $page->url(),
                 'text' => SearchQuery::plain($page->getRawOriginal('body')),

@@ -3,6 +3,7 @@
 namespace Modules\Content;
 
 use App\Cms\Cache\PageCache;
+use App\Cms\Content\SearchIndex;
 use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
@@ -71,9 +72,10 @@ class ContentServiceProvider extends ModuleServiceProvider
             array_map(fn (string $key) => new SitemapSource(fn () => Entry::query()->ofType($key)->published(), ['type', 'slug']), $types),
         ));
 
+        $this->app->make(SearchIndex::class)->add(Entry::class);
         $hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
             ...$results,
-            ...$query->find(Entry::query()->published()->whereIn('type', array_keys(app(Types::class)->all()))->latest('published_at'), ['title', 'search_text'])->map(fn (Entry $entry) => [
+            ...$query->find(Entry::query()->published()->whereIn('type', array_keys(app(Types::class)->all()))->latest('published_at'), (new Entry)->searchColumns())->map(fn (Entry $entry) => [
                 'title' => $entry->title,
                 'url' => $entry->url(),
                 'text' => SearchQuery::plain($entry->search_text),

@@ -5,6 +5,7 @@ namespace Modules\Blog;
 use App\Cms\Api\ApiResource;
 use App\Cms\Cache\PageCache;
 use App\Cms\Content\Rows;
+use App\Cms\Content\SearchIndex;
 use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
@@ -40,9 +41,10 @@ class BlogServiceProvider extends ModuleServiceProvider
         $hooks->addFilter('sitemap.urls', fn (array $urls) => [...$urls, ['loc' => route('blog.index')]]);
         $hooks->addFilter('sitemap.sources', fn (array $sources) => $sources + ['posts' => new SitemapSource(fn () => Post::query()->published())]);
 
+        $this->app->make(SearchIndex::class)->add(Post::class);
         $hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
             ...$results,
-            ...$query->find(Post::query()->published()->latest('published_at'), ['title', 'excerpt', 'body'])->map(fn (Post $post) => [
+            ...$query->find(Post::query()->published()->latest('published_at'), (new Post)->searchColumns())->map(fn (Post $post) => [
                 'title' => $post->title,
                 'url' => $post->url(),
                 'text' => trim($post->excerpt.' '.SearchQuery::plain($post->getRawOriginal('body'))),

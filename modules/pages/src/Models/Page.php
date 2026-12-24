@@ -4,6 +4,7 @@ namespace Modules\Pages\Models;
 
 use App\Cms\Content\CleanHtml;
 use App\Cms\Content\HasRevisions;
+use App\Cms\Content\Searchable;
 use App\Cms\Content\Translatable;
 use App\Cms\Locales;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Page extends Model
 {
-    use HasRevisions, Translatable {
+    use HasRevisions, Searchable, Translatable {
         languageUrls as protected translatedUrls;
     }
 
@@ -38,6 +39,11 @@ class Page extends Model
             'title' => __('pages::pages.title'), 'slug' => __('pages::pages.slug'), 'body' => __('pages::pages.body'), 'status' => __('pages::pages.status'),
             'meta_title' => __('pages::pages.meta_title'), 'meta_description' => __('pages::pages.meta_description'),
         ];
+    }
+
+    public function searchColumns(): array
+    {
+        return ['title', 'body'];
     }
 
     protected function casts(): array
