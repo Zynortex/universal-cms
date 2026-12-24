@@ -1,0 +1,19 @@
+{
+    "name": "[[name]]",
+    "title": [[title_json]],
+    "version": "1.0.0",
+    "description": "Describe the theme in one sentence.",
+    "menus": {
+        "main": "Main menu",
+        "footer": "Footer menu"
+    },
+    "settings": [
+        {
+            "title": "First screen",
+            "fields": [
+                { "name": "hero_title", "type": "text", "label": "Heading", "hint": "Empty: the name of the site." },
+                { "name": "hero_image", "type": "image", "label": "Picture" }
+            ]
+        }
+    ]
+}

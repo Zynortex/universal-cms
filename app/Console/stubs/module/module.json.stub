@@ -1,0 +1,11 @@
+{
+    "name": "[[name]]",
+    "title": [[title_json]],
+    "description": "Describe the module in one sentence.",
+    "version": "1.0.0",
+    "requires": {
+        "cms": "^0.1.3"
+    },
+    "provider": "Modules\\[[class]]\\[[class]]ServiceProvider",
+    "permissions": {}
+}

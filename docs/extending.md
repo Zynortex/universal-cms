@@ -1,6 +1,6 @@
 # Modules and themes
 
-For a first module, start with the [five-minute example](../README.md#write-a-module-in-5-minutes).
+For a first module, start with the [five-minute example](../README.md#write-a-module-in-5-minutes). `php artisan cms:make-module my-shop` and `php artisan cms:make-theme my-theme` create a working draft: the files described below, translations and a test.
 
 ## Project layout
 
@@ -112,7 +112,7 @@ Without that file the text from `module.json` is shown in every language.
 
 ### Managing modules
 
-Use **System → Modules** or `php artisan cms:module {list|enable|disable|uninstall|install} {name or path to a zip}`. Disabling a module keeps its data; uninstalling drops its tables. To update a module, install a zip with a higher version.
+Use **System → Modules** or `php artisan cms:module {list|enable|disable|uninstall|install|pack} {name or path to a zip}`. Disabling a module keeps its data; uninstalling drops its tables. To update a module, install a zip with a higher version. `pack` makes that zip in `build/modules`, without the `tests` folder.
 
 ## Hooks
 

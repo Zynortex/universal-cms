@@ -1,0 +1,19 @@
+{{-- Replaces the template of the "pages" module. The same works for any module: views/modules/{module}/{template}. --}}
+@extends('theme::layouts.app')
+
+@section('title', $page->meta_title ?: $page->title)
+@section('meta_description', (string) $page->meta_description)
+@section('canonical', $page->url())
+
+@section('content')
+    <article class="content page">
+        @unless ($page->isHome())
+            <h1>{{ $page->title }}</h1>
+        @endunless
+
+        <div class="prose">
+            {{-- The text is already cleaned. The hook lets modules put forms and albums into it. --}}
+            {!! cms_filter('content.html', $page->body ?? '', $page) !!}
+        </div>
+    </article>
+@endsection

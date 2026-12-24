@@ -1,0 +1,16 @@
+<?php
+
+namespace Modules\[[class]];
+
+use App\Cms\Hooks;
+use App\Cms\Modules\ModuleServiceProvider;
+
+class [[class]]ServiceProvider extends ModuleServiceProvider
+{
+    /** Views, translations, routes and migrations are loaded by the CMS. Here is only what connects the module to the site. */
+    public function bootModule(Hooks $hooks): void
+    {
+        // The page gets into /sitemap.xml. All hooks: docs/api-v1.md.
+        $hooks->addFilter('sitemap.urls', fn (array $urls) => [...$urls, ['loc' => route('[[name]].index')]]);
+    }
+}

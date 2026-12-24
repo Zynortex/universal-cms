@@ -38,7 +38,7 @@ return [
     ],
     'console' => [
         'description' => 'Manage CMS modules',
-        'action' => 'list, enable, disable, uninstall or install',
+        'action' => 'list, enable, disable, uninstall, install or pack',
         'name' => 'module name, or the path to a zip archive for install',
         'delete_files' => 'with uninstall, also delete the module folder',
         'module' => 'Module',

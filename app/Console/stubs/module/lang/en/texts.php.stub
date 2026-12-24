@@ -1,0 +1,6 @@
+<?php
+
+return [
+    'title' => [[title_php]],
+    'description' => 'This page is made by a new module. Change it in resources/views/index.blade.php.',
+];

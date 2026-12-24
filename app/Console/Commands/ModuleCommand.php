@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Cms\Modules\Module;
 use App\Cms\Modules\ModuleManager;
+use App\Cms\Modules\ModulePacker;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -20,7 +21,7 @@ class ModuleCommand extends Command
         parent::__construct();
     }
 
-    public function handle(ModuleManager $modules): int
+    public function handle(ModuleManager $modules, ModulePacker $packer): int
     {
         $action = $this->argument('action');
         $name = (string) $this->argument('name');
@@ -56,6 +57,7 @@ class ModuleCommand extends Command
                 'disable' => $modules->disable($name),
                 'uninstall' => $modules->uninstall($name, (bool) $this->option('delete-files')),
                 'install' => $name = $modules->installFromZip($name)->name,
+                'pack' => $this->line(__('sdk.packed', ['path' => $packer->pack($modules->get($name), base_path('build/modules'))])),
                 default => throw new \InvalidArgumentException(__('modules.console.unknown_action', ['action' => $action])),
             };
         } catch (Throwable $e) {
