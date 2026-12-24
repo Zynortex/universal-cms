@@ -39,7 +39,7 @@ class UzbekCyrillic
         'api', 'url', 'uri', 'seo', 'zip', 'html', 'xml', 'json', 'pdf', 'php', 'sql', 'mysql', 'mariadb', 'postgresql', 'sqlite', 'ssh', 'ftp', 'sftp', 'http', 'https', 'smtp', 'imap', 'tls', 'ssl', 'starttls', 'ssl/tls',
         'dns', 'ip', 'id', 'ui', 'ux', 'it', 'ai', 'gps', 'usb', 'sim', 'sms', 'pin', 'qr', 'rss', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'utf', 'utm', 'ok', 'kb', 'mb', 'gb', 'tb', 'px', 'pt', 'vip', 'led', 'lte', 'gsm', 'xl', 'xxl', 'xs',
         'email', 'exif', 'enter', 'ctrl', 'ltr', 'rtl', 'alt', 'slug', 'href', 'hreflang', 'nginx', 'apache', 'litespeed', 'redis', 'node', 'laravel', 'filament', 'livewire', 'git', 'github', 'gitlab', 'docker', 'linux', 'ubuntu', 'android', 'ios', 'iphone', 'ipad', 'robots', 'sitemap',
-        'telegram', 'youtube', 'instagram', 'linkedin', 'tiktok', 'gmail', 'google', 'bing', 'yandex', 'yahoo', 'openai', 'adobe', 'photoshop', 'figma', 'samsung', 'apple', 'huawei', 'honor', 'amazon', 'netflix', 'spotify', 'paypal', 'visa', 'uzcard', 'humo', 'payme', 'uzum',
+        'telegram', 'youtube', 'instagram', 'linkedin', 'tiktok', 'gmail', 'google', 'bing', 'yandex', 'yahoo', 'openai', 'adobe', 'photoshop', 'figma', 'samsung', 'apple', 'huawei', 'honor', 'amazon', 'netflix', 'spotify', 'paypal', 'visa', 'uzcard', 'humo', 'payme', 'uzum', 'olx', 'viber', 'usd', 'uzs', 'eur', 'chevrolet', 'hyundai', 'toyota', 'nissan', 'xiaomi', 'nokia', 'sony', 'bosch', 'lg',
     ];
 
     /** Слова, которые правила пишут неверно. Знак "=" в конце: дальше может стоять только окончание, иначе это другое слово. */
@@ -52,13 +52,16 @@ class UzbekCyrillic
         'kalkulyat' => 'калькулят', 'bilyard' => 'бильярд', 'vals=' => 'вальс', 'portfel' => 'портфель', 'polsha' => 'польша', 'interval' => 'интервал', 'intervyu' => 'интервью', 'karyer' => 'карьер', 'kuryer' => 'курьер', 'premyer' => 'премьер', 'interyer' => 'интерьер', 'subtitr' => 'субтитр',
         'batalyon' => 'батальон', 'pavilyon' => 'павильон', 'pochtalyon' => 'почтальон', 'bulyon' => 'бульон', 'nyu=' => 'нью', 'york=' => 'йорк', 'yanvar' => 'январь', 'fevral' => 'февраль', 'aprel' => 'апрель', 'iyun' => 'июнь', 'iyul' => 'июль', 'sentabr' => 'сентябрь', 'sentyabr' => 'сентябрь',
         'oktabr' => 'октябрь', 'oktyabr' => 'октябрь', 'noyabr' => 'ноябрь', 'dekabr' => 'декабрь', 'gotye=' => 'готье',
+        'avtomobil' => 'автомобиль', 'dvigatel' => 'двигатель', 'asfalt' => 'асфальт', 'magistral' => 'магистраль', 'festival' => 'фестиваль', 'kalendar' => 'календарь', 'inventar' => 'инвентарь', 'otel' => 'отель', 'motel' => 'мотель', 'duel' => 'дуэль', 'karamel' => 'карамель', 'karusel' => 'карусель', 'vermishel' => 'вермишель', 'shnitsel' => 'шницель',
+        'gantel' => 'гантель', 'tabel' => 'табель', 'tunnel' => 'туннель', 'tonnel' => 'тоннель', 'spiral' => 'спираль', 'nikel' => 'никель', 'shampun' => 'шампунь', 'rubl' => 'рубль', 'budilnik' => 'будильник', 'palma' => 'пальма', 'volt=' => 'вольт', 'golf=' => 'гольф', 'delfin' => 'дельфин', 'kalsiy' => 'кальций', 'emulsiya' => 'эмульсия', 'belgiya=' => 'бельгия', 'medalyon' => 'медальон', 'kanyon' => 'каньон', 'kompanyon' => 'компаньон', 'sudya' => 'судья', 'konsultatsiya' => 'консультация', 'kalkulyatsiya' => 'калькуляция',
+        'alfavit' => 'алфавит',
         // твёрдый знак
         'obyekt' => 'объект', 'subyekt' => 'субъект', 'podyezd' => 'подъезд', 'syezd' => 'съезд', 'syomka' => 'съёмка',
         // "ц", которую в латинице пишут как s
         'konsert' => 'концерт', 'konsepsiya' => 'концепция', 'konsern' => 'концерн', 'sirk=' => 'цирк', 'sirkul' => 'циркул', 'sement' => 'цемент', 'sentner' => 'центнер', 'sentr' => 'центр', 'silindr' => 'цилиндр', 'sikl' => 'цикл', 'sitata' => 'цитата',
-        'senzura' => 'цензура', 'sellofan' => 'целлофан', 'sivilizatsiya' => 'цивилизация', 'protsent' => 'процент', 'prosent' => 'процент', 'inersiya' => 'инерция', 'porsiya' => 'порция', 'proporsiya' => 'пропорция', 'kommersiya' => 'коммерция', 'shveytsariya' => 'швейцария', 'platskart' => 'плацкарт', 'abzats' => 'абзац', 'detsi' => 'деци', 'tsirk' => 'цирк', 'matritsa' => 'матрица',
+        'senzura' => 'цензура', 'sellofan' => 'целлофан', 'sivilizatsiya' => 'цивилизация', 'protsent' => 'процент', 'prosent' => 'процент', 'inersiya' => 'инерция', 'porsiya' => 'порция', 'proporsiya' => 'пропорция', 'kommersiya' => 'коммерция', 'shveytsariya' => 'швейцария', 'platskart' => 'плацкарт', 'abzats' => 'абзац', 'detsi' => 'деци', 'meditsin' => 'медицин', 'vaktsina' => 'вакцина', 'vaksina' => 'вакцина', 'sitrus' => 'цитрус', 'matritsa' => 'матрица',
         // "нсия", а не "нция"
-        'pensiya' => 'пенсия', 'ekspansiya' => 'экспансия', 'refleksiya' => 'рефлексия',
+        'pensiya' => 'пенсия', 'ekspansiya' => 'экспансия', 'refleksiya' => 'рефлексия', 'vakansiya' => 'вакансия', 'neksiya' => 'нексия', 'anneksiya' => 'аннексия',
         // "йо" и "е"
         'rayon' => 'район', 'mayor=' => 'майор', 'mayonez' => 'майонез', 'yogurt' => 'йогурт', 'yoga=' => 'йога', 'foye=' => 'фойе', 'loyer=' => 'лоер',
         // пропущенный tutuq belgisi
@@ -171,7 +174,8 @@ class UzbekCyrillic
         }
 
         // Заглавные внутри слова: чужое название (JavaScript). Узбекские сокращения (SamDU, O‘zMU) пишем кириллицей.
-        if (preg_match('/^[A-Z]?[a-z]+[A-Z]/', $word) && ! preg_match('/^[A-Z][a-z]+(?:D?[DMTP]U|D?[PTM]I)(?:'.self::ENDINGS.')*$/', $word)) {
+        if (preg_match('/^[A-Z]?[a-z]+[A-Z]/', $word) && ! preg_match('/^[A-Z][a-z]+(?:D?[DMTP]U|D?[PTM]I)(?:'.self::ENDINGS.')*$/', $word)
+            && ! preg_match('/^(?:Y[aoue]|[SC]h)[A-Z]+(?:'.self::ENDINGS.')*$/', $word)) {
             return $word;
         }
 
@@ -240,7 +244,7 @@ class UzbekCyrillic
                 $word[0] === 'e' && $afterVowel => ['e', 'э'],
                 // -siya после согласной: aksiya, stansiya, opsiya.
                 preg_match('/^[knp]siya/', $word) === 1 => [$word[0].'siya', self::LETTERS[$word[0]].'ция'],
-                preg_match('/^ts(?:iya|iye|ion|iy|e|o(?!õ))/', $word) === 1 => ['ts', 'ц'],
+                preg_match('/^ts(?:iya|iye|ion|iy|ia|ifi|ikl|e|o(?!õ))/', $word) === 1 || ($previous === '' && str_starts_with($word, 'ts')) => ['ts', 'ц'],
                 isset(self::LETTERS[substr($word, 0, 2)]) => [substr($word, 0, 2), self::LETTERS[substr($word, 0, 2)]],
                 default => [$letter = mb_substr($word, 0, 1), self::LETTERS[$letter] ?? $letter],
             };
