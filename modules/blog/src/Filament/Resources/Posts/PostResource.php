@@ -3,6 +3,7 @@
 namespace Modules\Blog\Filament\Resources\Posts;
 
 use App\Cms\Filament\ChecksPermission;
+use App\Cms\Filament\FillFromLatinBulkAction;
 use App\Models\Media;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -175,6 +176,7 @@ class PostResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    FillFromLatinBulkAction::make(),
                     DeleteBulkAction::make(),
                 ]),
             ]);

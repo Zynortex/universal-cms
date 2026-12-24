@@ -2,6 +2,7 @@
 
 namespace App\Cms\Filament;
 
+use App\Cms\Content\CyrillicDraft;
 use App\Cms\Content\Translatable;
 use App\Cms\Locales;
 use App\Models\Translation;
@@ -28,7 +29,9 @@ use Livewire\Attributes\Locked;
  */
 abstract class TranslatePage extends Page
 {
-    use HasHistory, InteractsWithRecord, WorksWithDraft;
+    use HasHistory, InteractsWithRecord, WorksWithDraft {
+        getSubheading as protected draftSubheading;
+    }
 
     #[Locked]
     public string $locale = '';
@@ -157,6 +160,7 @@ abstract class TranslatePage extends Page
     {
         return [
             ...$this->draftActions(),
+            $this->fillFromLatinAction(),
             ...(method_exists($this->getRecord(), 'versions') ? $this->historyActions($this->locale) : []),
             Action::make('view')
                 ->label(__('languages.view'))
@@ -175,6 +179,35 @@ abstract class TranslatePage extends Page
                     $this->redirect(static::getResource()::getUrl('edit', ['record' => $this->getRecord()]));
                 }),
         ];
+    }
+
+    /** Черновик из узбекского текста латиницей. Опубликованный перевод остаётся на сайте. */
+    protected function fillFromLatinAction(): Action
+    {
+        return Action::make('fillFromLatin')
+            ->label(__('languages.fill'))
+            ->icon(Heroicon::OutlinedLanguage)
+            ->color('gray')
+            ->visible(fn () => $this->locale === CyrillicDraft::CYRILLIC
+                && (! $this->isContentPublished() || $this->usesDrafts())
+                && app(CyrillicDraft::class)->values($this->translatableRecord()) !== null)
+            ->requiresConfirmation($replaces = fn () => $this->currentDraft() !== null || ($this->translation() && ! $this->isContentPublished()))
+            ->modalDescription(fn () => $replaces() ? __('languages.fill_replace_hint') : null)
+            ->action(function (): void {
+                $this->authorizeAccess();
+                app(CyrillicDraft::class)->make($this->translatableRecord());
+
+                $this->notify(__('languages.fill_made', ['count' => 1]));
+                $this->redirect($this->draftPageUrl($this->isContentPublished()));
+            });
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        $data = $this->draft ? $this->currentDraft()?->data : ($this->isContentPublished() ? null : $this->translation()?->data);
+        $isUnread = $this->locale === CyrillicDraft::CYRILLIC && $data && app(CyrillicDraft::class)->isUntouched($this->translatableRecord(), $data);
+
+        return implode(' ', array_filter([$isUnread ? __('languages.fill_check') : null, $this->draftSubheading()])) ?: null;
     }
 
     protected function translation(): ?Translation

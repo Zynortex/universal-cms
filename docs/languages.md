@@ -44,6 +44,20 @@ The interface in Cyrillic was made from the Latin texts by a program and **has n
 
 A module that has no `uz-Cyrl` texts shows its Uzbek texts in Latin letters, not the English ones.
 
+### Your own texts
+
+If the site has both alphabets, you do not have to type everything twice. Write the Uzbek text in Latin letters, then:
+
+- **Fill in from Latin** on the page of the Cyrillic translation makes a draft from it. It works for pages, posts, entries, content types, blog categories and menus.
+- The same action in the lists of pages, posts and entries does it for all the selected records. Records that already have a text in Cyrillic are left alone. It works for 15 seconds at a time: on a long list run it again and it continues.
+- In the translation of the settings the button only fills in the form. Nothing changes until you save it.
+
+The result is always a **draft**. Letters are changed by a program, and a program makes mistakes, so visitors see the text only after you have read and published it. A published translation stays on the site while the new text waits next to it as a draft. Menus, categories and content types cannot have such a second draft, so the button is not shown for their published translations.
+
+The address stays in Latin letters: `/uz/biz-haqimizda` and `/uz-Cyrl/biz-haqimizda`.
+
+### Texts of the interface
+
 `cms:transliterate` makes the Cyrillic files of the CMS, its modules and themes. For one folder:
 
 ```bash
@@ -106,6 +120,8 @@ app(Alternates::class)->set($product);
 ```
 
 In the admin panel add `App\Cms\Filament\TranslatesRecord` to the edit page, a page that extends `App\Cms\Filament\TranslatePage` under the name `translate`, and the methods `translationForm()` and `translationAside()` to the resource. The Pages module is a short example.
+
+If the list of your resource should make [drafts in Uzbek Cyrillic](#your-own-texts), add `App\Cms\Filament\FillFromLatinBulkAction::make()` to its bulk actions. The button on the translation page appears by itself.
 
 A translated model cannot be saved: that would write the translation over the main language. Use `$product->translate('uz', [...])`.
 

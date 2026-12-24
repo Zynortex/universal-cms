@@ -2,6 +2,7 @@
 
 namespace Modules\Content\Filament\Resources\Entries;
 
+use App\Cms\Filament\FillFromLatinBulkAction;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -215,7 +216,7 @@ class EntryResource extends Resource
                     ->visible(fn (Entry $record) => $record->isPublished()),
                 EditAction::make(),
             ])
-            ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
+            ->toolbarActions([BulkActionGroup::make([FillFromLatinBulkAction::make(), DeleteBulkAction::make()])]);
     }
 
     /** @return array<int, TextColumn> поля, отмеченные для фильтров, видны и в списке админки */
