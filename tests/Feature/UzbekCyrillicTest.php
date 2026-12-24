@@ -53,7 +53,8 @@ class UzbekCyrillicTest extends TestCase
                 '/about yoki /blog' => '/about ёки /blog', 'va/yoki' => 'ва/ёки', 'APP_KEY o‘zgargan' => 'APP_KEY ўзгарган', '[gallery works] albomi' => '[gallery works] альбоми', 'php8 kerak' => 'php8 керак', '.env faylida' => '.env файлида', '2026-yil 5-mart' => '2026-йил 5-март', 'public/robots.txt fayli' => 'public/robots.txt файли', '.xlsx yuklash' => '.xlsx юклаш',
                 'emaili' => 'emailи', 'Emailga' => 'Emailга', 'idish' => 'идиш', 'Exif' => 'Exif',
             ]],
-            'сокращения' => [['SamDU' => 'СамДУ', 'ToshMI' => 'ТошМИ', 'BMT' => 'БМТ', 'AQSH' => 'АҚШ', 'O‘zMU' => 'ЎзМУ', 'BMTga' => 'БМТга']],
+            'город с дефисом' => [['Nyu-York' => 'Нью-Йорк', 'Nyu-Yorkda' => 'Нью-Йоркда']],
+            'сокращения' => [['SamDU' => 'СамДУ', 'ToshMI' => 'ТошМИ', 'BMT' => 'БМТ', 'AQSH' => 'АҚШ', 'AQSh' => 'АҚШ', 'AQShda' => 'АҚШда', 'Shahar' => 'Шаҳар', 'O‘zMU' => 'ЎзМУ', 'BMTga' => 'БМТга']],
             'кавычки, а не буквы' => [["'katalog'" => "'каталог'", '‘katalog’' => '‘каталог’', '«Bog‘»' => '«Боғ»', '‘bog‘’' => '‘боғ’', "'yangi katalog'" => "'янги каталог'", '"o‘g‘il"' => '"ўғил"']],
         ];
     }
