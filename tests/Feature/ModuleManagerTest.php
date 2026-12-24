@@ -168,6 +168,42 @@ class ModuleManagerTest extends TestCase
         $this->assertSame(['gallery'], $this->moduleDirs());
     }
 
+    public function test_module_from_zip_cannot_call_itself_core(): void
+    {
+        $this->makeModule('gallery', ['core' => true, 'title' => 'Галерея', 'requires' => ['cms' => '^0.1', 'modules' => (object) []]], $this->source.'/gallery');
+
+        $module = $this->manager->installFromZip($this->zip($this->source));
+
+        $this->assertFalse($module->isCore());
+        $this->assertSame(
+            ['name' => 'gallery', 'title' => 'Галерея', 'version' => '1.0.0', 'requires' => ['cms' => '^0.1', 'modules' => []]],
+            array_replace(['name' => 1, 'title' => 1, 'version' => 1, 'requires' => 1], $module->manifest),
+            'Остальные поля остаются как в архиве',
+        );
+        $this->assertStringContainsString('"modules": {}', File::get($this->path.'/gallery/module.json'));
+
+        $this->manager->enable('gallery');
+        $this->manager->disable('gallery');
+        $this->assertFalse($this->manager->isEnabled('gallery'));
+
+        // Обновление тоже не делает модуль частью ядра.
+        $this->makeModule('gallery', ['core' => true, 'version' => '1.1.0'], $this->source.'/gallery');
+        $this->assertFalse($this->manager->installFromZip($this->zip($this->source))->isCore());
+
+        $this->manager->uninstall('gallery', deleteFiles: true);
+        $this->assertNull($this->manager->find('gallery'));
+    }
+
+    public function test_manifest_without_core_field_is_not_rewritten(): void
+    {
+        $this->makeModule('gallery', [], $this->source.'/gallery');
+        $original = File::get($this->source.'/gallery/module.json');
+
+        $this->manager->installFromZip($this->zip($this->source));
+
+        $this->assertSame($original, File::get($this->path.'/gallery/module.json'));
+    }
+
     public function test_zip_without_required_module_is_rejected(): void
     {
         $this->installAndEnableGallery();

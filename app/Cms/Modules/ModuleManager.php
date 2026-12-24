@@ -370,6 +370,7 @@ class ModuleManager
                 throw new RuntimeException(__('modules.zip.incompatible', ['title' => $module->title(), 'problems' => implode('; ', $problems)]));
             }
 
+            $this->dropCoreField($root);
             $module = $this->replaceFiles($module, $root);
         } finally {
             File::deleteDirectory($tmp);
@@ -378,6 +379,24 @@ class ModuleManager
         $this->flush();
 
         return $module;
+    }
+
+    /**
+     * Частью ядра модуль делают файлы CMS, а не архив: иначе чужой модуль запретил бы себя отключать и удалять.
+     * Поле убираем из module.json, поэтому и сайт, и следующее обновление видят обычный модуль.
+     */
+    protected function dropCoreField(string $root): void
+    {
+        $file = $root.'/module.json';
+        // Объект, а не массив: пустой {} не должен превратиться в [].
+        $manifest = json_decode((string) file_get_contents($file));
+
+        if (! property_exists($manifest, 'core')) {
+            return;
+        }
+
+        unset($manifest->core);
+        file_put_contents($file, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n");
     }
 
     /**

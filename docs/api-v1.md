@@ -110,7 +110,7 @@ An error in a handler is not caught, except where the table says so.
 | `provider` | | The class of the provider. Without it the CMS uses `ModuleServiceProvider` and loads only the standard folders |
 | `namespace` | | The namespace of `src/`. By default `Modules\Shop\` for `shop` and `Modules\MyShop\` for `my-shop` |
 | `permissions` | | Permission => title |
-| `core` | | `true`: the module cannot be switched off. Only for modules that come with the CMS |
+| `core` | | `true`: the module cannot be switched off. Only for modules that come with the CMS: when a module is installed from a zip, this key is removed |
 
 Unknown keys are ignored.
 
