@@ -56,9 +56,11 @@ def module_row(page, base, text):
 def press(page, row, button, message):
     """Press a button of a table row, confirm if asked, wait for the notification."""
     row.get_by_role('button', name=button, exact=True).click()
+    # On a busy computer the window opens later, so wait for what comes first: the question or the answer.
+    confirm = page.locator('.fi-modal button:visible', has_text=re.compile(f'^\\s*(Confirm|{button})\\s*$'))
+    confirm.or_(page.get_by_text(message)).first.wait_for()
     page.wait_for_timeout(700)
-    confirm = page.locator('.fi-modal button', has_text=re.compile(f'^\\s*(Confirm|{button})\\s*$'))
-    if confirm.count() and confirm.last.is_visible():
+    if confirm.count():
         confirm.last.click()
     page.get_by_text(message).first.wait_for()
 
