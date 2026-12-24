@@ -21,6 +21,7 @@ filter permissions(array)
 filter robots.txt(string)
 filter search.results(array, App\Cms\Content\SearchQuery)
 filter site.alternates(array, Illuminate\Http\Request)
+filter sitemap.sources(array)
 filter sitemap.urls(array)
 filter theme.head(string, array)
 event translation.deleted(Illuminate\Database\Eloquent\Model, App\Models\Translation)
@@ -83,6 +84,8 @@ class App\Cms\Cache\PageCache
 interface App\Cms\Cache\NotOnSite
 class App\Cms\Api\ApiResource
     public __construct(Closure $query, Closure $item, ?Closure $find = NULL)
+class App\Cms\SitemapSource
+    public __construct(Closure $query, array $columns = [  0 => 'slug'])
 trait App\Cms\Content\Translatable
     abstract public translatable(): array
     public translations(): Illuminate\Database\Eloquent\Relations\HasMany

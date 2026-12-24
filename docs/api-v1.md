@@ -58,7 +58,8 @@ An error in a handler is not caught, except where the table says so.
 | `content.html` | filter | `string $html`, `?Model $record` | HTML of a page or a post, of an HTML field of an entry or of a shortcode field of a theme, before it is shown. The record is known for pages and posts. The HTML has been cleaned already: escape what you add |
 | `theme.head` | filter | `string $html`, `array $meta` | Tags in the `<head>` of every page. `$meta`: `title`, `description`, `url` (the canonical address), `type`, `image`, `published`, `alternates` (language => address) |
 | `site.alternates` | filter | `array $urls`, `Request $request` | Addresses of the open page in other languages: language => address |
-| `sitemap.urls` | filter | `array $urls` | Items `['loc' => 'https://…', 'lastmod' => $product->updated_at]`, `lastmod` is optional. Called once for each language of the site |
+| `sitemap.urls` | filter | `array $urls` | Items `['loc' => 'https://…', 'lastmod' => $product->updated_at]`, `lastmod` is optional. Called for each language of the site, on a big site also for each part of the sitemap. For records of your own table use `sitemap.sources` |
+| `sitemap.sources` | filter | `array $sources` | Records for the sitemap: name => `App\Cms\SitemapSource`. The CMS reads them in parts, so there may be any number of them |
 | `robots.txt` | filter | `string $text` | The text of `/robots.txt` |
 | `search.results` | filter | `array $results`, `SearchQuery $query` | Items `title`, `url`, `text` (plain text), `date` (or `null`). Only what a visitor may see. Not called when the Search module is off |
 | `api.resources` | filter | `array $resources` | Sections of the REST API: name => `App\Cms\Api\ApiResource` |
@@ -186,6 +187,7 @@ Only the methods named here are stable. Full signatures are in `tests/api-v1.txt
 | `App\Cms\Cache\PageCache` | `earliest` |
 | `App\Cms\Cache\NotOnSite` | a mark for a model that visitors never see |
 | `App\Cms\Api\ApiResource` | the constructor and its three closures |
+| `App\Cms\SitemapSource` | the constructor: the query of published records and the columns their `url()` needs, `slug` by default |
 | `App\Cms\Filament\ChecksPermission` | the trait and `protected static string $permission` |
 | `App\Models\User` | `hasPermission('shop.manage')` |
 

@@ -6,6 +6,7 @@ use App\Cms\Api\ApiResource;
 use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
+use App\Cms\SitemapSource;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Section;
 use Modules\Pages\Http\Controllers\PageController;
@@ -24,13 +25,7 @@ class PagesServiceProvider extends ModuleServiceProvider
                 + ($full ? ['body' => (string) $page->body, 'meta_title' => $page->meta_title, 'meta_description' => $page->meta_description] : []),
         )]);
 
-        $hooks->addFilter('sitemap.urls', fn (array $urls) => [
-            ...$urls,
-            ...Page::query()->published()->get()->map(fn (Page $page) => [
-                'loc' => $page->url(),
-                'lastmod' => $page->updated_at,
-            ]),
-        ]);
+        $hooks->addFilter('sitemap.sources', fn (array $sources) => $sources + ['pages' => new SitemapSource(fn () => Page::query()->published())]);
 
         $hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
             ...$results,

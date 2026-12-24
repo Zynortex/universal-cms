@@ -7,6 +7,7 @@ use App\Cms\Cache\PageCache;
 use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
+use App\Cms\SitemapSource;
 use Carbon\CarbonInterface;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
@@ -35,14 +36,8 @@ class BlogServiceProvider extends ModuleServiceProvider
 
         $hooks->addFilter('page_cache.until', fn (?CarbonInterface $until) => PageCache::earliest($until, Post::query()->where('status', 'published')));
 
-        $hooks->addFilter('sitemap.urls', fn (array $urls) => [
-            ...$urls,
-            ['loc' => route('blog.index')],
-            ...Post::query()->published()->get()->map(fn (Post $post) => [
-                'loc' => $post->url(),
-                'lastmod' => $post->updated_at,
-            ]),
-        ]);
+        $hooks->addFilter('sitemap.urls', fn (array $urls) => [...$urls, ['loc' => route('blog.index')]]);
+        $hooks->addFilter('sitemap.sources', fn (array $sources) => $sources + ['posts' => new SitemapSource(fn () => Post::query()->published())]);
 
         $hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
             ...$results,

@@ -18,6 +18,7 @@ use App\Cms\Modules\Module;
 use App\Cms\Modules\ModuleManager;
 use App\Cms\Modules\ModuleServiceProvider;
 use App\Cms\Settings;
+use App\Cms\SitemapSource;
 use App\Cms\Update\AfterUpdate;
 use App\Filament\Pages\SiteSettings;
 use App\Models\Translation;
@@ -91,6 +92,7 @@ class ApiContractTest extends TestCase
         'robots.txt' => ['filter', ['string']],
         'search.results' => ['filter', ['array', SearchQuery::class]],
         'site.alternates' => ['filter', ['array', Request::class]],
+        'sitemap.sources' => ['filter', ['array']],
         'sitemap.urls' => ['filter', ['array']],
         'theme.head' => ['filter', ['string', 'array']],
         'translation.deleted' => ['event', [Model::class, Translation::class]],
@@ -117,6 +119,7 @@ class ApiContractTest extends TestCase
         PageCache::class => ['earliest'],
         NotOnSite::class => [],
         ApiResource::class => ['__construct'],
+        SitemapSource::class => ['__construct'],
         Translatable::class => ['translatable', 'translations', 'translation', 'inCurrentLanguage', 'localizeAll', 'translate', 'deleteTranslation', 'isLocalized', 'scopeInLanguage', 'scopeWhereAddress', 'elsewhere', 'isOnSite', 'defaultTranslationStatus', 'prepareTranslation'],
         HasRevisions::class => ['revisable', 'revisionPermission', 'previewResponse', 'revisionLabels', 'versions', 'restoreRevision', 'draft', 'saveDraft', 'publishDraft'],
         FieldType::class => [],

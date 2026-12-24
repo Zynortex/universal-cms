@@ -123,6 +123,7 @@ The arguments of every hook and the rules of compatibility are in [The stable AP
 | `front.resolve` | filter | answer a site address: `fn ($response, string $path) => $response ?? ...` |
 | `home.blocks` | filter | add blocks to the theme's default home page |
 | `sitemap.urls` | filter | add addresses to `/sitemap.xml` |
+| `sitemap.sources` | filter | add the records of a module to `/sitemap.xml`, any number of them |
 | `search.results` | filter | answer a search query: `fn (array $results, SearchQuery $query) => [...$results, ...]`, see [Search](#search) |
 | `robots.txt` | filter | change the text of `/robots.txt` |
 | `theme.head` | filter | add tags to the `<head>` of every page: `fn (string $html, array $meta) => $html.'<meta …>'` |

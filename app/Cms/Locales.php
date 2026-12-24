@@ -5,6 +5,7 @@ namespace App\Cms;
 use App\Models\Translation;
 use Closure;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
@@ -102,7 +103,17 @@ class Locales
         }
 
         $root = rtrim(url('/'), '/').'/'.$locale;
-        $urls = array_column($this->app->make(Hooks::class)->filter('sitemap.urls', []), 'loc');
+        $hooks = $this->app->make(Hooks::class);
+        $urls = array_column($hooks->filter('sitemap.urls', []), 'loc');
+
+        // Записей может быть сто тысяч: спрашиваем только те, у которых адрес совпадает с кодом языка.
+        foreach ($hooks->filter('sitemap.sources', []) as $source) {
+            $query = ($source->query)();
+            in_array('slug', $source->columns, true) && $query->where($query->qualifyColumn('slug'), $locale)->get()->each(function (Model $model) use (&$urls): void {
+                $urls[] = $model->url();
+            });
+        }
+
         $taken = array_find($urls, fn (string $url) => $url === $root || str_starts_with($url, $root.'/'));
 
         return $taken === null ? null : substr($taken, strlen(rtrim(url('/'), '/')));
