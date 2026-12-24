@@ -2,6 +2,7 @@
 
 namespace Modules\Content;
 
+use App\Cms\Content\Rows;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -95,7 +96,7 @@ class EntryQuery
     /** @return Collection<int, Entry> */
     public function get(): Collection
     {
-        return Entry::preload($this->sorted()->get());
+        return Entry::preload(Rows::get($this->sorted()));
     }
 
     public function first(): ?Entry
@@ -105,13 +106,13 @@ class EntryQuery
 
     public function count(): int
     {
-        return (clone $this->query)->count();
+        return Rows::count($this->query);
     }
 
     /** @return LengthAwarePaginator<int, Entry> */
     public function paginate(?int $perPage = null): LengthAwarePaginator
     {
-        $page = $this->sorted()->paginate($perPage ?? $this->type->per_page ?? 12);
+        $page = Rows::paginate($this->sorted(), max(1, $perPage ?? $this->type->per_page ?? 12));
         Entry::preload($page->getCollection());
 
         return $page;

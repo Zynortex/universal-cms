@@ -532,7 +532,8 @@ class ContentModuleTest extends TestCase
 
         DB::enableQueryLog();
         cms_entries('flat')->get()->each(fn (Entry $entry) => $this->assertNotNull($entry->field('photo')));
-        $this->assertCount(2, DB::getQueryLog());
+        // Номера записей, сами записи и все их картинки сразу.
+        $this->assertCount(3, DB::getQueryLog());
     }
 
     public function test_repeater_and_filters_are_set_up_in_admin(): void

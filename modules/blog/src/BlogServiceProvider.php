@@ -4,6 +4,7 @@ namespace Modules\Blog;
 
 use App\Cms\Api\ApiResource;
 use App\Cms\Cache\PageCache;
+use App\Cms\Content\Rows;
 use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
@@ -20,7 +21,7 @@ class BlogServiceProvider extends ModuleServiceProvider
         $hooks->addFilter('home.blocks', fn (array $blocks) => [
             ...$blocks,
             fn () => view('blog::partials.latest', [
-                'posts' => Post::query()->published()->latest('published_at')->limit(3)->get(),
+                'posts' => Rows::get(Post::query()->published()->latest('published_at')->orderByDesc('id')->limit(3)),
             ]),
         ]);
 

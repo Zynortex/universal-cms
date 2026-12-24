@@ -3,6 +3,8 @@
 namespace Modules\Blog\Http\Controllers;
 
 use App\Cms\Alternates;
+use App\Cms\Content\Rows;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -14,7 +16,7 @@ class BlogController
     public function index(): View
     {
         return view('blog::index', [
-            'posts' => $this->posts()->paginate($this->perPage()),
+            'posts' => Rows::paginate($this->posts(), $this->perPage()),
             'category' => null,
         ]);
     }
@@ -31,7 +33,7 @@ class BlogController
         }
 
         return view('blog::index', [
-            'posts' => $this->posts()->whereBelongsTo($category)->paginate($this->perPage()),
+            'posts' => Rows::paginate($this->posts()->whereBelongsTo($category), $this->perPage()),
             'category' => $category,
         ]);
     }
@@ -53,13 +55,14 @@ class BlogController
     public function feed(): Response
     {
         return response()
-            ->view('blog::feed', ['posts' => $this->posts()->limit(20)->get()])
+            ->view('blog::feed', ['posts' => Rows::get($this->posts()->limit(20))])
             ->header('Content-Type', 'application/rss+xml; charset=UTF-8');
     }
 
-    protected function posts()
+    /** @return Builder<Post> */
+    protected function posts(): Builder
     {
-        return Post::query()->published()->with('category')->latest('published_at');
+        return Post::query()->published()->with('category')->latest('published_at')->orderByDesc('id');
     }
 
     protected function perPage(): int

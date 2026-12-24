@@ -2,9 +2,11 @@
 
 namespace Modules\Content\Fields;
 
+use App\Cms\Content\Rows;
 use Filament\Forms\Components\Field as FormField;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Modules\Content\Field;
@@ -58,6 +60,8 @@ class RelationField extends FieldType
     public function component(string $name, Field $field): FormField
     {
         $query = fn () => app(RelationTargets::class)->all((string) $field->setting('target'));
+        // Записей может быть сто тысяч: см. Rows.
+        $found = fn (?Builder $query) => $query ? Rows::get($query->latest('id')->limit(self::FOUND)) : null;
         $labels = fn (?Collection $models): array => $models?->mapWithKeys(fn (Model $model) => [$model->getKey() => $this->optionLabel($model)])->all() ?? [];
 
         return Select::make($name)
@@ -67,8 +71,8 @@ class RelationField extends FieldType
             ->searchable()
             // Галочку "Несколько записей" могли переключить после того, как запись сохранили.
             ->formatStateUsing(fn ($state) => $field->setting('multiple') ? ImagesField::ids($state) : ImagesField::ids($state)[0] ?? null)
-            ->options(fn () => $labels($query()?->latest('id')->limit(self::FOUND)->get()))
-            ->getSearchResultsUsing(fn (string $search) => $labels($query()?->where('title', 'like', '%'.addcslashes($search, '%_\\').'%')->latest('id')->limit(self::FOUND)->get()))
+            ->options(fn () => $labels($found($query())))
+            ->getSearchResultsUsing(fn (string $search) => $labels($found($query()?->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'))))
             ->getOptionLabelUsing(fn ($value) => $labels($query()?->findMany(ImagesField::ids($value)))[$value] ?? null)
             ->getOptionLabelsUsing(fn (array $values) => $labels($query()?->findMany(ImagesField::ids($values))));
     }
