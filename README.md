@@ -73,7 +73,7 @@ On a VPS you can fill in `DB_*` and `APP_URL` (the address of the site, pictures
 | Content storage | MySQL, MariaDB, SQLite | MySQL, MariaDB | MySQL, MariaDB, PostgreSQL | Flat files, database optional |
 | Adding extensions | Zip in the admin panel | Directory or zip in the admin panel | Package upload in the admin panel | Composer |
 | Content types without code | The Content types module | Registered in code | Custom fields for articles, users and contacts | Collections and blueprints in the control panel |
-| Multilingual content | In the core, three languages | Not in the core, through plugins | In the core | In Pro |
+| Multilingual content | In the core: English, Russian, Uzbek in two alphabets | Not in the core, through plugins | In the core | In Pro |
 | Extensions available | Six bundled modules, three themes | Public plugin directory | Public extension directory | Addon marketplace |
 
 Checked in December 2026 against the official documentation: [WordPress requirements](https://wordpress.org/about/requirements/), [license](https://wordpress.org/about/license/), [plugins](https://wordpress.org/documentation/article/manage-plugins/), [post types](https://developer.wordpress.org/plugins/post-types/registering-custom-post-types/) and [languages](https://developer.wordpress.org/advanced-administration/wordpress/multilingual/); [Joomla requirements](https://manual.joomla.org/docs/get-started/technical-requirements/), [license](https://tm.joomla.org/joomla-license-faq.html), [features](https://www.joomla.org/core-features.html) and [package installer](https://github.com/joomla/joomla-cms/tree/HEAD/plugins/installer/packageinstaller); [Statamic requirements](https://statamic.dev/requirements), [licensing](https://statamic.dev/licensing), [pricing](https://statamic.com/pricing), [storage](https://statamic.dev/tips/storing-content-in-a-database) and [addons](https://statamic.dev/addons).
@@ -151,6 +151,10 @@ Route::view('hello', 'hello::page');
 ```
 
 Zip the `hello` folder, open **System → Modules → Install from zip**, upload it and press **Enable**. While developing, put the folder into `modules/` and run `php artisan cms:module enable hello`.
+
+New hooks in 0.1.4:
+
+- `sitemap.sources`: give the sitemap the records of your module, any number of them.
 
 New hooks in 0.1.3:
 

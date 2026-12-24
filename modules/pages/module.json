@@ -2,9 +2,9 @@
     "name": "pages",
     "title": "Pages",
     "description": "Simple site pages such as About or Contacts. Any page can be used as the home page.",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "requires": {
-        "cms": "^0.1"
+        "cms": "^0.1.4"
     },
     "provider": "Modules\\Pages\\PagesServiceProvider",
     "permissions": {
