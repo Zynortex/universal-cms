@@ -33,5 +33,6 @@ SECONDS=0; php artisan migrate --force --quiet; echo "migrations: $SECONDS s"
 # The provider with the measurements exists only in this copy.
 grep -q PerfProvider bootstrap/providers.php || sed -i 's#^return \[#require_once __DIR__."/../scripts/perf/PerfProvider.php";\n\nreturn [\n    Perf\\PerfProvider::class,#' bootstrap/providers.php
 php artisan view:cache --quiet
+php -r 'require "vendor/autoload.php"; $a = require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $s = microtime(true); app(App\Cms\Content\SearchIndex::class)->fill(600); printf("search index: %.0f s, %d MB\n", microtime(true) - $s, memory_get_peak_usage(true) / 1048576);'
 php scripts/perf/measure.php "$FILTER"
 [ -n "$FILTER" ] || php -d memory_limit=128M scripts/perf/copy.php

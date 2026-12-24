@@ -7,6 +7,7 @@ use App\Cms\Api\ApiError;
 use App\Cms\Cache\NotOnSite;
 use App\Cms\Cache\PageCache;
 use App\Cms\Content\HtmlCleaner;
+use App\Cms\Content\SearchIndex;
 use App\Cms\Hooks;
 use App\Cms\Locales;
 use App\Cms\Mail\MailSettings;
@@ -24,6 +25,7 @@ use App\Http\Controllers\ApiController;
 use App\Http\Controllers\FrontController;
 use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\PublishScheduled;
+use App\Models\Translation;
 use App\Models\User;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
@@ -50,6 +52,12 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton(Settings::class);
         $this->app->singleton(Locales::class);
         $this->app->singleton(PageCache::class);
+        $this->app->singleton(SearchIndex::class, function (): SearchIndex {
+            $index = new SearchIndex;
+            $index->add(Translation::class);
+
+            return $index;
+        });
         $this->app->scoped(Updater::class);
         $this->app->scoped(Alternates::class);
         $this->app->singleton(MailSettings::class);

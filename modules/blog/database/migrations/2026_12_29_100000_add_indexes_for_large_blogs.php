@@ -13,8 +13,7 @@ return new class extends Migration
             $table->index(['status', 'published_at']);
             // Со старым индексом MySQL считал записи по самим строкам.
             $table->dropIndex(['status']);
-            // Список в админке: порядок и поиск по названию.
-            $table->index('created_at');
+            // Порядок и поиск по названию в админке.
             $table->index('title');
         });
     }
@@ -24,7 +23,6 @@ return new class extends Migration
         Schema::table('blog_posts', function (Blueprint $table) {
             $table->index('status');
             $table->dropIndex(['status', 'published_at']);
-            $table->dropIndex(['created_at']);
             $table->dropIndex(['title']);
         });
     }

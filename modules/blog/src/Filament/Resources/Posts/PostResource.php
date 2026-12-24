@@ -160,7 +160,7 @@ class PostResource extends Resource
                     ->color(fn (string $state) => $state === 'published' ? 'success' : 'gray'),
                 TextColumn::make('published_at')->label(__('blog::blog.posts.published'))->dateTime(__('admin.formats.datetime'))->sortable(),
             ])
-            ->defaultSort('created_at', 'desc')
+            ->defaultSort('id', 'desc')
             ->filters([
                 SelectFilter::make('status')->label(__('blog::blog.posts.status'))->options(Post::statuses()),
                 SelectFilter::make('category')->label(__('blog::blog.posts.category'))->relationship('category', 'name'),

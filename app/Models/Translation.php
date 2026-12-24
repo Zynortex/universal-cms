@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Cms\Content\Searchable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Translation extends Model
 {
+    use Searchable;
+
     protected $table = 'content_translations';
 
     protected $fillable = ['translatable_type', 'translatable_id', 'locale', 'status', 'title', 'slug', 'data', 'search_text'];
@@ -17,6 +20,11 @@ class Translation extends Model
     protected function casts(): array
     {
         return ['data' => 'array', 'translatable_id' => 'integer'];
+    }
+
+    public function searchColumns(): array
+    {
+        return ['title', 'search_text'];
     }
 
     public function isPublished(): bool

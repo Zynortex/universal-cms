@@ -94,6 +94,8 @@ $hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
 ]);
 ```
 
+`find()` looks through the texts of your table, which is fast up to a few thousand records. The word index that the CMS keeps for [big sites](performance.md#search-on-a-big-site) covers only its own posts, pages, entries and translations and is not a part of the module API.
+
 Pass only what a visitor may see: no drafts. The hook is not called while the Search module is disabled.
 
 ### Sending mail
