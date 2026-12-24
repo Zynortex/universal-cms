@@ -56,7 +56,7 @@ This is a demo for your own computer only. `docker compose stop` keeps the data,
 
 The CMS also works in a subfolder (`example.com/cms`). Tested layouts, limits and known problems are in [Shared hosting](docs/hosting.md).
 
-On a VPS you can fill in `DB_*` in `.env` and run `php artisan cms:install` instead.
+On a VPS you can fill in `DB_*` and `APP_URL` (the address of the site, pictures need it) in `.env` and run `php artisan cms:install` instead.
 
 **Requirements**
 
