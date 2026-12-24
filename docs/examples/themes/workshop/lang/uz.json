@@ -1,0 +1,19 @@
+{
+    "Workshop": "Ustaxona",
+    "An example theme: fields for the owner, own templates for the blog and for a module.": "Mavzu namunasi: egasi uchun maydonlar, blog va modul uchun alohida shablonlar.",
+    "Main menu": "Asosiy menyu",
+    "Footer menu": "Pastki menyu",
+    "First screen": "Birinchi ekran",
+    "Heading": "Sarlavha",
+    "Empty: the name of the site.": "Bo‘sh bo‘lsa: sayt nomi.",
+    "Text": "Matn",
+    "Picture": "Rasm",
+    "Button text": "Tugma matni",
+    "Button link": "Tugma havolasi",
+    "Steps": "Bosqichlar",
+    "How the work goes": "Ish qanday boradi",
+    "Title": "Nomi",
+    "Contacts": "Kontaktlar",
+    "Block": "Blok",
+    "The shortcode of a form, for example [form contact].": "Forma shortkodi, masalan [form contact]."
+}

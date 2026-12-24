@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Cms\Modules\ModuleManager;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
 use App\Cms\Themes\ThemeSettings;
@@ -70,6 +71,14 @@ abstract class TestCase extends BaseTestCase
 
         foreach (app(ThemeManager::class)->langPaths() as $namespace => $path) {
             app('translator')->addNamespace($namespace, $path);
+        }
+
+        // Шаблоны модулей, которые тема заменила своими.
+        foreach (app(ModuleManager::class)->enabled() as $module) {
+            app('view')->replaceNamespace($module->name, array_values(array_filter([
+                app(ThemeManager::class)->overridePath($module->name),
+                $module->path('resources/views'),
+            ], fn (?string $path) => $path && is_dir($path))));
         }
     }
 }

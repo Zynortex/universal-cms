@@ -169,6 +169,8 @@ New hooks in 0.1.2:
 - `robots.txt`: change the text of `/robots.txt`;
 - `search.results`: let the site search find the records of your module.
 
+`php artisan cms:make-module my-shop` creates such a draft for you, with translations and a test. The way from nothing to a zip, step by step: [Your first module](docs/developers.md). Commented examples of a [module](docs/examples/modules/price-list) and a [theme](docs/examples/themes/workshop) are in `docs/examples`.
+
 Migrations, admin sections, permissions, translations, themes and the full list of hooks are described in [Modules and themes](docs/extending.md).
 
 ## Roadmap

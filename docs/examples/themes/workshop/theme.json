@@ -1,0 +1,43 @@
+{
+    "name": "workshop",
+    "title": "Workshop",
+    "description": "An example theme: fields for the owner, own templates for the blog and for a module.",
+    "version": "1.0.0",
+    "menus": {
+        "main": "Main menu",
+        "footer": "Footer menu"
+    },
+    "settings": [
+        {
+            "title": "First screen",
+            "fields": [
+                { "name": "hero_title", "type": "text", "label": "Heading", "hint": "Empty: the name of the site.", "max": 120 },
+                { "name": "hero_text", "type": "textarea", "label": "Text", "max": 400 },
+                { "name": "hero_image", "type": "image", "label": "Picture" },
+                { "name": "button_label", "type": "text", "label": "Button text", "max": 40 },
+                { "name": "button_url", "type": "url", "label": "Button link" }
+            ]
+        },
+        {
+            "title": "Steps",
+            "fields": [
+                {
+                    "name": "steps",
+                    "type": "list",
+                    "label": "How the work goes",
+                    "max": 6,
+                    "fields": [
+                        { "name": "title", "type": "text", "label": "Title", "max": 100 },
+                        { "name": "text", "type": "textarea", "label": "Text", "max": 300 }
+                    ]
+                }
+            ]
+        },
+        {
+            "title": "Contacts",
+            "fields": [
+                { "name": "contact_block", "type": "shortcode", "label": "Block", "hint": "The shortcode of a form, for example [form contact]." }
+            ]
+        }
+    ]
+}

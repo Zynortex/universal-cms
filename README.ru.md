@@ -156,6 +156,8 @@ class ShopServiceProvider extends ModuleServiceProvider
 | `api.resources` | фильтр | свой раздел REST API |
 | `page_cache.skip`, `page_cache.until` | фильтры | не брать готовую страницу; когда готовые страницы устареют сами |
 
+Заготовку с переводами и тестом создаёт команда `php artisan cms:make-module my-shop`, а для темы `php artisan cms:make-theme my-theme`. Путь от нуля до zip по шагам: [docs/developers.md](docs/developers.md) (на английском). Примеры с комментариями: [модуль](docs/examples/modules/price-list) и [тема](docs/examples/themes/workshop).
+
 Аргументы всех хуков и правила совместимости: [docs/api-v1.md](docs/api-v1.md).
 
 ### Тема

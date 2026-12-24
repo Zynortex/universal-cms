@@ -1,0 +1,79 @@
+/*
+ * No build step: this file goes to the site as it is.
+ * The classes from ".content" to the end belong to the pages of the core modules.
+ */
+:root {
+    --ink: #22302b;
+    --paper: #fbfaf6;
+    --clay: #a4431f;
+    --line: #d9d5c8;
+    --muted: #5d6862;
+    --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--paper); }
+h1, h2, h3, .logo { font-family: var(--display); font-weight: 600; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 6vw, 3.4rem); margin: 0 0 .5em; }
+h2 { font-size: clamp(1.4rem, 3.5vw, 2rem); }
+a { color: var(--clay); }
+img { max-width: 100%; height: auto; }
+:focus-visible { outline: 3px solid var(--clay); outline-offset: 2px; }
+
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 16px; z-index: 20; padding: 8px 14px; background: var(--ink); color: #fff; }
+
+.top, main, .bottom { max-width: 1080px; margin: 0 auto; padding: 24px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; border-bottom: 1px solid var(--line); }
+.logo { margin-right: auto; font-size: 1.4rem; color: var(--ink); text-decoration: none; }
+.bottom { margin-top: 64px; border-top: 1px solid var(--line); color: var(--muted); }
+
+nav ul { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; list-style: none; }
+nav a { display: inline-block; padding: 8px 0; color: inherit; }
+nav li { position: relative; }
+nav li ul { display: none; position: absolute; z-index: 10; min-width: 200px; padding: 8px 16px; background: var(--paper); border: 1px solid var(--line); }
+nav li:hover > ul, nav li:focus-within > ul { display: block; }
+.languages-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.languages a[aria-current] { font-weight: 700; text-decoration: none; }
+
+.intro { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: center; padding: 56px 0; }
+.intro:not(:has(img)) { grid-template-columns: minmax(0, 44rem); }
+.lead { font-size: 1.25rem; color: var(--muted); }
+.button { display: inline-block; padding: 12px 24px; background: var(--clay); color: #fff; text-decoration: none; }
+.button:hover { background: var(--ink); }
+
+.steps ol { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 4rem 1fr 2fr; gap: 16px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--line); counter-increment: step; }
+.steps li::before { content: counter(step); font: 600 2rem/1 var(--display); color: var(--clay); }
+.steps h3, .steps p { margin: 0; }
+
+.content { max-width: 44rem; }
+.content.search, .content:has(.prices) { max-width: none; }
+.muted, .post time { color: var(--muted); font-size: .9em; }
+.post, .card { display: grid; grid-template-columns: 7rem 1fr; gap: 16px; padding: 20px 0; border-top: 1px solid var(--line); }
+.card { grid-template-columns: 1fr; }
+.post h2, .card h2 { margin: 0 0 6px; font-size: 1.35rem; }
+.post p, .card p { margin: 0; }
+.prices { width: 100%; border-collapse: collapse; }
+.prices th, .prices td { padding: 14px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.prices td:last-child { white-space: nowrap; }
+.prose iframe { width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; }
+.pagination { display: flex; justify-content: space-between; padding: 20px 0; }
+
+.cms-form { max-width: 34rem; }
+.cms-form-field { margin-bottom: 16px; }
+.cms-form label { display: block; margin-bottom: 4px; font-weight: 600; }
+.cms-form input:not([type=checkbox]), .cms-form select, .cms-form textarea, .search-form input { width: 100%; padding: 10px 12px; border: 1px solid #858c84; background: #fff; font: inherit; color: inherit; }
+.cms-form .cms-form-check { display: flex; gap: 10px; font-weight: 400; }
+.cms-form button, .search-form button { padding: 10px 20px; border: 0; background: var(--clay); color: #fff; font: inherit; cursor: pointer; }
+.cms-form-error, .cms-form-required { color: #9c1c0f; }
+.search-form { display: flex; max-width: 26rem; }
+
+@media (max-width: 700px) {
+    .top, main, .bottom { padding: 16px; }
+    .intro { grid-template-columns: 1fr; gap: 24px; padding: 24px 0; }
+    .steps li { grid-template-columns: 2.5rem 1fr; }
+    .steps li p { grid-column: 2; }
+    .post { grid-template-columns: 1fr; gap: 4px; }
+    .top .search-form { width: 100%; max-width: none; }
+}
