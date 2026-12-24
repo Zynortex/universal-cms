@@ -1,6 +1,6 @@
 # A site in several languages
 
-A site can be in one, two or three languages: English, Russian and Uzbek. Turn them on in **Settings → Site → Other languages of the site**. A site with one language works exactly as before: no prefixes and no switcher.
+A site can be in one or several languages: English, Russian, Uzbek and Uzbek in Cyrillic. Turn them on in **Settings → Site → Other languages of the site**. A site with one language works exactly as before: no prefixes and no switcher.
 
 ## Addresses
 
@@ -35,6 +35,28 @@ Texts of forms and captions of galleries are not translated yet.
 - The language switcher leads to the translation of the open page or, if there is none, to the home page in that language.
 
 With the SEO module every translated page has `hreflang` links to its other languages, `x-default` for the main one, and its own canonical address. `/sitemap.xml` lists the pages of all languages.
+
+## Uzbek in Cyrillic
+
+Uzbek is written in two alphabets, so the CMS has two languages for it: `uz` (O‘zbekcha) and `uz-Cyrl` (Ўзбекча). They are turned on separately. Addresses begin with `/uz-Cyrl`, and `/uz-cyrl` redirects there. `lang` and `hreflang` get the same code, which search engines understand.
+
+The interface in Cyrillic was made from the Latin texts by a program and **has not been read by a native speaker yet**. If you see a mistake, correct the line in `lang/uz-Cyrl`: the program never changes lines that exist. See [Contributing](../CONTRIBUTING.md).
+
+A module that has no `uz-Cyrl` texts shows its Uzbek texts in Latin letters, not the English ones.
+
+`cms:transliterate` makes the Cyrillic files of the CMS, its modules and themes. For one folder:
+
+```bash
+php artisan cms:transliterate modules/shop
+```
+
+It reads `lang/uz` and `lang/uz.json`, writes `lang/uz-Cyrl` and `lang/uz-Cyrl.json`, and adds only what is missing. Placeholders, HTML tags, links, file names and names like Telegram or SEO stay as they are. In your own code use `App\Cms\Content\UzbekCyrillic`:
+
+```php
+app(UzbekCyrillic::class)->convert('Bog‘ ko‘chasi, 5-uy'); // Боғ кўчаси, 5-уй
+```
+
+Letters follow rules, but some words do not: `sentabr` is `сентябрь`, `obyekt` is `объект`. The class has a list of such words and it is not complete, so a person has to read the result.
 
 ## For modules
 

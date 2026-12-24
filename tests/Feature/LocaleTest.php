@@ -234,6 +234,27 @@ class LocaleTest extends TestCase
         }
     }
 
+    /** Модуль написали до появления кириллицы: на сайте с ней он показывает узбекскую латиницу, а не английский. */
+    public function test_module_without_cyrillic_shows_uzbek_in_latin(): void
+    {
+        $dir = storage_path('framework/testing/locale-'.uniqid());
+        array_map(fn (string $locale) => File::ensureDirectoryExists("{$dir}/lang/{$locale}"), ['en', 'uz']);
+        File::put($dir.'/module.json', json_encode(['name' => 'old', 'title' => 'Shop', 'version' => '1.0.0']));
+        File::put($dir.'/lang/uz.json', '{"Shop": "Do‘kon"}');
+        File::put($dir.'/lang/en/texts.php', "<?php return ['cart' => 'Cart', 'pay' => 'Pay'];");
+        File::put($dir.'/lang/uz/texts.php', "<?php return ['cart' => 'Savat'];");
+
+        try {
+            app('translator')->addNamespace('old', $dir.'/lang');
+            app()->setLocale('uz-Cyrl');
+
+            $this->assertSame('Do‘kon', Module::fromPath($dir)->title());
+            $this->assertSame(['Savat', 'Pay'], [__('old::texts.cart'), __('old::texts.pay')]);
+        } finally {
+            File::deleteDirectory($dir);
+        }
+    }
+
     /** Во всех языках одни и те же ключи и одни и те же подстановки (:name). */
     public function test_translations_are_complete(): void
     {

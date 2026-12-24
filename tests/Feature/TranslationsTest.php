@@ -88,6 +88,25 @@ class TranslationsTest extends TestCase
         $this->get('/biz-haqimizda')->assertNotFound();
     }
 
+    public function test_page_in_uzbek_cyrillic(): void
+    {
+        $this->setting(['languages' => ['uz', 'uz-Cyrl']]);
+        $page = $this->page();
+        $page->translate('uz', ['title' => 'Biz haqimizda', 'slug' => 'biz-haqimizda', 'body' => '<p>Uylar quramiz</p>']);
+        $this->get('/uz-Cyrl/biz-haqimizda')->assertNotFound();
+        $this->get('/uz-Cyrl/about')->assertRedirect('/about');
+
+        // Адрес может быть тем же, что у латиницы: язык виден по приставке.
+        $page->translate('uz-Cyrl', ['title' => 'Биз ҳақимизда', 'slug' => 'biz-haqimizda', 'body' => '<p>Уйлар қурамиз</p>']);
+
+        $this->get('/uz-Cyrl/biz-haqimizda')->assertOk()->assertSee('Уйлар қурамиз')
+            ->assertSee('hreflang="uz-Cyrl" href="'.url('/uz-Cyrl/biz-haqimizda').'"', false)
+            ->assertSee('hreflang="uz" href="'.url('/uz/biz-haqimizda').'"', false);
+        $this->get('/uz/biz-haqimizda')->assertOk()->assertSee('Uylar quramiz');
+        $this->get('/sitemap.xml')->assertSee('<loc>'.url('/uz-Cyrl/biz-haqimizda').'</loc>', false);
+        $this->actingAs($this->admin())->get("/admin/pages/{$page->id}/translate/uz-Cyrl")->assertOk()->assertSee('Ўзбекча');
+    }
+
     public function test_address_without_translation_leads_to_an_existing_page(): void
     {
         $page = $this->page();
