@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Packs every module into build/modules/<name>-<version>.zip, ready for System -> Modules -> Install from zip.
+# The same for one module, without bash and zip: php artisan cms:module pack <name>
 # Usage: scripts/build-modules.sh [module ...]
 set -euo pipefail
 
@@ -13,7 +14,7 @@ for name in "${@:-*}"; do
         module="$(dirname "$manifest")"
         version="$(grep -oP '"version":\s*"\K[^"]+' "$manifest")"
         rm -f "$OUT/$module"-*.zip
-        zip -qr "$OUT/$module-$version.zip" "$module"
+        zip -qr "$OUT/$module-$version.zip" "$module" -x "$module/tests/*"
         echo "build/modules/$module-$version.zip"
     done
 done

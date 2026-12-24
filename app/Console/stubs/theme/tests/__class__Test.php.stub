@@ -1,0 +1,40 @@
+<?php
+
+namespace Themes\[[class]]\Tests;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Pages\Models\Page;
+use Tests\TestCase;
+
+/** Run: php artisan test themes/[[name]]/tests */
+class [[class]]Test extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_pages_open_in_every_language(): void
+    {
+        // The main language of the tests is Russian, see APP_LOCALE in phpunit.xml.
+        $this->setting(['languages' => ['en', 'uz'], 'site_name' => 'My site']);
+        $this->useTheme('[[name]]');
+        Page::query()->create(['title' => 'About us', 'slug' => 'about', 'body' => '<p>Our story</p>', 'status' => 'published']);
+
+        foreach (['ru' => '/', 'en' => '/en', 'uz' => '/uz'] as $locale => $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('<h1>My site</h1>', false)
+                ->assertSee('theme-assets/[[name]]/style.css')
+                ->assertSee(trans('theme-[[name]]::site.rights', locale: $locale));
+        }
+
+        $this->get('/about')->assertOk()->assertSee('Our story');
+        $this->get('/blog')->assertOk();
+        $this->get('/missing')->assertNotFound()->assertSee('theme-assets/[[name]]/style.css');
+    }
+
+    public function test_owner_changes_the_heading(): void
+    {
+        $this->useTheme('[[name]]', ['hero_title' => 'Welcome <b>']);
+
+        $this->get('/')->assertOk()->assertSee('<h1>Welcome &lt;b&gt;</h1>', false);
+    }
+}

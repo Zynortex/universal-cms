@@ -1,0 +1,12 @@
+{{-- A theme can replace this template with its own: views/modules/[[name]]/index.blade.php. --}}
+@extends('theme::layouts.app')
+
+@section('title', __('[[name]]::texts.title'))
+@section('meta_description', __('[[name]]::texts.description'))
+
+@section('content')
+    <section class="content">
+        <h1>{{ __('[[name]]::texts.title') }}</h1>
+        <p>{{ __('[[name]]::texts.description') }}</p>
+    </section>
+@endsection

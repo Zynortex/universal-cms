@@ -1,0 +1,36 @@
+{{-- The frame of every page. Templates that this theme does not have are taken from the "default" theme. --}}
+@php($siteName = cms_setting('site_name', config('app.name')))
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    {{-- Title, description and the tags that modules add. Do not remove. --}}
+    @include('theme::partials.head')
+    <link rel="stylesheet" href="{{ theme_asset('style.css') }}">
+    @stack('head')
+</head>
+<body>
+    <a class="skip" href="#content">{{ __('theme-[[name]]::site.skip') }}</a>
+
+    <header class="site-header">
+        <div class="container">
+            <a class="logo" href="{{ url('/') }}">{{ $siteName }}</a>
+            @include('theme::partials.menu', ['items' => cms_menu('main'), 'class' => 'main-menu'])
+            {{-- Appears when the Search module is enabled. --}}
+            @includeIf('search::form')
+            {{-- Appears when the site has more than one language. --}}
+            @include('theme::partials.languages')
+        </div>
+    </header>
+
+    <main class="container" id="content">
+        @yield('content')
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            @include('theme::partials.menu', ['items' => cms_menu('footer'), 'class' => 'footer-menu'])
+            <p class="muted">© {{ date('Y') }} {{ $siteName }}. {{ __('theme-[[name]]::site.rights') }}</p>
+        </div>
+    </footer>
+</body>
+</html>

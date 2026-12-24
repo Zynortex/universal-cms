@@ -38,7 +38,7 @@ return [
     ],
     'console' => [
         'description' => 'CMS modullarini boshqarish',
-        'action' => 'list, enable, disable, uninstall yoki install',
+        'action' => 'list, enable, disable, uninstall, install yoki pack',
         'name' => 'modul nomi yoki install uchun zip-arxiv yo‘li',
         'delete_files' => 'uninstall bilan birga modul papkasini ham o‘chirish',
         'module' => 'Modul',

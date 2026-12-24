@@ -1,0 +1,6 @@
+<?php
+
+return [
+    'title' => [[title_php]],
+    'description' => 'Bu sahifani yangi modul yaratdi. Uni resources/views/index.blade.php faylida o‘zgartiring.',
+];

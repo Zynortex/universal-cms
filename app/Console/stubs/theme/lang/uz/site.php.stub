@@ -1,0 +1,6 @@
+<?php
+
+return [
+    'skip' => 'Asosiy matnga o‘tish',
+    'rights' => 'Barcha huquqlar himoyalangan',
+];

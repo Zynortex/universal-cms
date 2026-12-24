@@ -1,0 +1,13 @@
+<?php
+
+namespace Modules\[[class]]\Http\Controllers;
+
+use Illuminate\View\View;
+
+class [[class]]Controller
+{
+    public function index(): View
+    {
+        return view('[[name]]::index');
+    }
+}

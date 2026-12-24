@@ -1,0 +1,20 @@
+{{-- The home page, unless a page is chosen in Site → Settings. --}}
+@extends('theme::layouts.app')
+
+@section('content')
+    <section class="hero">
+        {{-- The owner fills in these fields in Site → Settings, see "settings" in theme.json. --}}
+        <h1>{{ theme_setting('hero_title') ?? cms_setting('site_name', config('app.name')) }}</h1>
+        @if (cms_setting('site_description'))
+            <p>{{ cms_setting('site_description') }}</p>
+        @endif
+        @if ($image = theme_setting('hero_image'))
+            <img class="hero-image" src="{{ $image }}" alt="">
+        @endif
+    </section>
+
+    {{-- Modules add their blocks here: latest posts, entries of your content types. --}}
+    @foreach (cms_filter('home.blocks', []) as $block)
+        {!! value($block) !!}
+    @endforeach
+@endsection

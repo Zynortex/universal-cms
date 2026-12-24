@@ -1,0 +1,6 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\[[class]]\Http\Controllers\[[class]]Controller;
+
+Route::get('[[name]]', [[[class]]Controller::class, 'index'])->name('[[name]].index');

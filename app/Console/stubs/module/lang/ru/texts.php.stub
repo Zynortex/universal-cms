@@ -1,0 +1,6 @@
+<?php
+
+return [
+    'title' => [[title_php]],
+    'description' => 'Эту страницу создал новый модуль. Измените её в resources/views/index.blade.php.',
+];

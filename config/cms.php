@@ -13,8 +13,9 @@ return [
     // Список включённых модулей через запятую вместо таблицы cms_modules (используется в тестах).
     'modules_override' => env('CMS_MODULES'),
 
-    'modules_path' => base_path('modules'),
-    'themes_path' => base_path('themes'),
+    // Папки можно заменить (используется в тестах).
+    'modules_path' => env('CMS_MODULES_PATH', base_path('modules')),
+    'themes_path' => env('CMS_THEMES_PATH', base_path('themes')),
 
     // Модули, которые установщик включает по умолчанию.
     'default_modules' => ['pages', 'blog'],

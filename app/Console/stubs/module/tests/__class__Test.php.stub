@@ -1,0 +1,34 @@
+<?php
+
+namespace Modules\[[class]]\Tests;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Run: php artisan test modules/[[name]]/tests */
+class [[class]]Test extends TestCase
+{
+    use RefreshDatabase;
+
+    /** The modules that are switched on in this test. */
+    protected array $modules = ['pages', 'blog', '[[name]]'];
+
+    public function test_page_opens_in_every_language(): void
+    {
+        // The main language of the tests is Russian, see APP_LOCALE in phpunit.xml.
+        $this->setting(['languages' => ['en', 'uz']]);
+
+        foreach (['ru' => '/[[name]]', 'en' => '/en/[[name]]', 'uz' => '/uz/[[name]]'] as $locale => $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('<html lang="'.$locale.'"', false)
+                ->assertSee(trans('[[name]]::texts.title', locale: $locale))
+                ->assertSee(trans('[[name]]::texts.description', locale: $locale));
+        }
+    }
+
+    public function test_page_is_in_the_sitemap(): void
+    {
+        $this->get('/sitemap.xml')->assertOk()->assertSee(route('[[name]].index'));
+    }
+}

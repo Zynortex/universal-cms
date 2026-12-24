@@ -1,0 +1,6 @@
+<?php
+
+return [
+    'skip' => 'Skip to content',
+    'rights' => 'All rights reserved',
+];
