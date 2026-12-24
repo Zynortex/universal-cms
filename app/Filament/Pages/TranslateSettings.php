@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Cms\Content\CyrillicDraft;
 use App\Cms\Locales;
 use App\Cms\Settings;
 use App\Cms\Themes\ThemeManager;
@@ -17,6 +18,7 @@ use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Livewire\Attributes\Locked;
 
 /** Название сайта, описание и тексты темы на другом языке. Пустое поле: на сайте останется текст основного языка. */
@@ -88,6 +90,24 @@ class TranslateSettings extends Page
                     Action::make('back')->label(__('languages.back'))->color('gray')->url(SiteSettings::getUrl()),
                 ])]),
         ]);
+    }
+
+    /** Черновиков у настроек нет, поэтому кнопка только заполняет форму: на сайт текст попадёт после "Сохранить". */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('fillFromLatin')
+                ->label(__('languages.fill'))
+                ->icon(Heroicon::OutlinedLanguage)
+                ->color('gray')
+                ->visible(fn () => $this->locale === CyrillicDraft::CYRILLIC && app(CyrillicDraft::class)->settings($this->keys()) !== [])
+                ->action(function (): void {
+                    $made = app(CyrillicDraft::class)->settings($this->keys());
+                    $this->form->fill(array_replace(array_combine($this->keys(), array_map(fn (string $key) => $this->data[$key] ?? null, $this->keys())), $made));
+
+                    Notification::make()->warning()->title(__('languages.fill_form'))->send();
+                }),
+        ];
     }
 
     public function save(): void

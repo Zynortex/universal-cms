@@ -95,14 +95,23 @@ class UzbekCyrillic
     }
 
     /**
-     * Переводит строки внутри массива: тексты блоков, повторителей и настроек.
+     * Переводит строки внутри массива: тексты повторителей, меню и настроек. Адреса, картинки и номера строк (_id) не трогает.
      *
      * @param  array<array-key, mixed>  $values
      * @return array<array-key, mixed>
      */
     public function convertAll(array $values): array
     {
-        return array_map(fn (mixed $value) => is_array($value) ? $this->convertAll($value) : (is_string($value) ? $this->convert($value) : $value), $values);
+        foreach ($values as $key => $value) {
+            $values[$key] = match (true) {
+                is_string($key) && preg_match('/^_|(?:^|_)(?:url|link|icon|image)$/', $key) === 1 => $value,
+                is_array($value) => $this->convertAll($value),
+                is_string($value) => $this->convert($value),
+                default => $value,
+            };
+        }
+
+        return $values;
     }
 
     /** Подписи картинок и ссылок внутри тега читает человек. */

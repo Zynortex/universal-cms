@@ -25,4 +25,13 @@ return [
     'extra_hint' => 'Their pages open with a prefix, such as /uz/about. The admin panel stays in the main language.',
     'main_fixed' => 'The site already has translations, so the main language cannot be changed. Delete the translations first.',
     'address_taken' => 'The address :address is used by a page of the site. Change it first, then turn on the language.',
+    'fill' => 'Fill in from Latin',
+    'fill_made' => 'Drafts in Cyrillic: :count',
+    'fill_check' => 'The letters were changed by a program. Read the text before publishing it.',
+    'fill_ready' => 'Already had a text in Cyrillic and were not changed: :count.',
+    'fill_no_latin' => 'Have no Uzbek text in Latin letters: :count.',
+    'fill_again' => 'Not all records were done in one go. Run the action again: it continues with the rest.',
+    'fill_selected_hint' => 'Makes drafts in Cyrillic from the Uzbek texts in Latin letters. Visitors see them only after you publish them. Records that already have a text in Cyrillic are not changed.',
+    'fill_replace_hint' => 'The text of the draft will be replaced with a new one made from Latin letters.',
+    'fill_form' => 'The form is filled in. Read the text and press “Save”: nothing is on the site yet.',
 ];

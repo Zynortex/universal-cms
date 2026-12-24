@@ -26,4 +26,13 @@ return [
     'extra_hint' => 'Ularning sahifalari qo‘shimcha bilan ochiladi: /uz/about. Admin panel asosiy tilda qoladi.',
     'main_fixed' => 'Saytda allaqachon tarjimalar bor, shuning uchun asosiy tilni almashtirib bo‘lmaydi. Avval tarjimalarni o‘chiring.',
     'address_taken' => ':address manzili sayt sahifasida ishlatilgan. Avval uni o‘zgartiring, keyin tilni yoqing.',
+    'fill' => 'Lotin yozuvidan to‘ldirish',
+    'fill_made' => 'Kirill yozuvidagi qoralamalar: :count',
+    'fill_check' => 'Harflarni dastur almashtirgan. Nashr qilishdan oldin matnni o‘qib chiqing.',
+    'fill_ready' => 'Kirill yozuvi allaqachon bor, o‘zgartirilmadi: :count.',
+    'fill_no_latin' => 'Lotin yozuvida o‘zbekcha matni yo‘q: :count.',
+    'fill_again' => 'Bir martada hammasi ulgurmadi. Amalni takrorlang: u qolganlaridan davom etadi.',
+    'fill_selected_hint' => 'Lotin yozuvidagi o‘zbekcha matnlardan kirill yozuvida qoralamalar yaratadi. Tashrif buyuruvchilar ularni faqat siz nashr qilganingizdan keyin ko‘radi. Kirill yozuvi bor yozuvlar o‘zgarmaydi.',
+    'fill_replace_hint' => 'Qoralama matni lotin yozuvidan yasalgan yangi matn bilan almashtiriladi.',
+    'fill_form' => 'Shakl to‘ldirildi. Matnni o‘qib chiqing va “Saqlash” tugmasini bosing: saytda hali hech narsa o‘zgarmadi.',
 ];

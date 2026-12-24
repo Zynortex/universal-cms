@@ -3,6 +3,7 @@
 namespace Modules\Pages\Filament\Resources\Pages;
 
 use App\Cms\Filament\ChecksPermission;
+use App\Cms\Filament\FillFromLatinBulkAction;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -157,6 +158,7 @@ class PageResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    FillFromLatinBulkAction::make(),
                     DeleteBulkAction::make(),
                 ]),
             ]);
