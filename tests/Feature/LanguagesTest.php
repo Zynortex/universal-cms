@@ -61,7 +61,7 @@ class LanguagesTest extends TestCase
             $response->assertSee('<link rel="alternate" hreflang="'.$locale.'" href="'.url($path).'">', false);
         }
 
-        $this->get('/uz/blog')->assertSee('<a href="'.url('/uz-Cyrl/blog').'" lang="uz-Cyrl"', false)->assertSee('Ўзбекча');
+        $this->get('/uz/blog')->assertSee('<a href="'.url('/uz-Cyrl/blog').'" lang="uz-Cyrl"', false)->assertSee('ЎЗ<span class="languages-name"> Ўзбекча</span>', false);
         $this->get('/sitemap.xml')->assertSee('<loc>'.url('/uz-Cyrl/blog').'</loc>', false)->assertSee('<loc>'.url('/uz/blog').'</loc>', false);
     }
 
