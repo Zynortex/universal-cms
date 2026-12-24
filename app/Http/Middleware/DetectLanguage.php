@@ -19,17 +19,20 @@ class DetectLanguage
     public function handle(Request $request, Closure $next): Response
     {
         [$locale, $rest] = explode('/', ltrim($request->getPathInfo(), '/'), 2) + [1 => ''];
+        $typed = $locale;
+        $locale = $this->locales->find($typed) ?? $typed;
 
         if (! $this->locales->isMultilingual() || ! $this->locales->isEnabled($locale) || $this->locales->isUntranslated($rest)) {
             return $next($request);
         }
 
-        // Основной язык живёт без приставки: у каждой страницы один адрес.
-        if ($locale === $this->locales->default()) {
+        // Основной язык живёт без приставки, а /uz-cyrl это /uz-Cyrl: у каждой страницы один адрес.
+        if ($locale === $this->locales->default() || $locale !== $typed) {
             $query = (string) $request->server('QUERY_STRING');
 
             // Адрес только от корня сайта: из /ru//evil.com не должна получиться ссылка на чужой сайт.
-            $target = $request->getBasePath().'/'.ltrim($rest, '/\\');
+            $target = $request->getBasePath().($locale === $this->locales->default() ? '' : '/'.$locale).'/'.ltrim($rest, '/\\');
+            $target = $rest === '' && $locale !== $this->locales->default() ? rtrim($target, '/') : $target;
 
             return new RedirectResponse($target.($query === '' ? '' : '?'.$query), $request->isMethodSafe() ? 301 : 308, ['Cache-Control' => 'no-cache']);
         }

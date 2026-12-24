@@ -28,7 +28,7 @@ class MakeModuleCommand extends Command
 
         try {
             // Страница модуля откроется по адресу /{имя}: он не должен быть занят сайтом.
-            if ($locales->has($name) || $locales->isUntranslated($name) || file_exists(public_path($name))
+            if ($locales->find($name) !== null || $locales->isUntranslated($name) || file_exists(public_path($name))
                 || collect(Route::getRoutes()->getRoutes())->contains(fn ($route) => explode('/', $route->uri())[0] === $name)) {
                 throw new InvalidArgumentException(__('sdk.address_taken', ['name' => $name]));
             }

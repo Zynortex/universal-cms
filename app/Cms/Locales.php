@@ -44,6 +44,23 @@ class Locales
         return $locale !== null && array_key_exists($locale, $this->all());
     }
 
+    /** Код языка из адреса, в котором могли перепутать регистр: uz-cyrl. */
+    public function find(string $locale): ?string
+    {
+        return array_find(array_keys($this->all()), fn (string $code) => strcasecmp($code, $locale) === 0);
+    }
+
+    /**
+     * Где искать текст: у чужого модуля может не быть узбекской кириллицы, тогда показываем латиницу, а не английский.
+     *
+     * @param  array<int, string>  $locales
+     * @return array<int, string>
+     */
+    public static function chain(array $locales): array
+    {
+        return array_values(array_unique(array_merge(...array_map(fn (string $locale) => [$locale, explode('-', $locale)[0]], $locales))));
+    }
+
     public function current(): string
     {
         return $this->app->getLocale();
@@ -98,8 +115,10 @@ class Locales
     /** Адрес на сайте, который займёт приставка языка, или null: страницу /uz включённый язык закрыл бы собой. */
     public function takenBy(string $locale): ?string
     {
-        if (file_exists(public_path($locale))) {
-            return '/'.$locale;
+        foreach ([$locale, strtolower($locale)] as $name) {
+            if (file_exists(public_path($name))) {
+                return '/'.$name;
+            }
         }
 
         $root = rtrim(url('/'), '/').'/'.$locale;
@@ -109,12 +128,12 @@ class Locales
         // Записей может быть сто тысяч: спрашиваем только те, у которых адрес совпадает с кодом языка.
         foreach ($hooks->filter('sitemap.sources', []) as $source) {
             $query = ($source->query)();
-            in_array('slug', $source->columns, true) && $query->where($query->qualifyColumn('slug'), $locale)->get()->each(function (Model $model) use (&$urls): void {
+            in_array('slug', $source->columns, true) && $query->whereIn($query->qualifyColumn('slug'), [$locale, strtolower($locale)])->get()->each(function (Model $model) use (&$urls): void {
                 $urls[] = $model->url();
             });
         }
 
-        $taken = array_find($urls, fn (string $url) => $url === $root || str_starts_with($url, $root.'/'));
+        $taken = array_find($urls, fn (string $url) => strcasecmp($url, $root) === 0 || stripos($url, $root.'/') === 0);
 
         return $taken === null ? null : substr($taken, strlen(rtrim(url('/'), '/')));
     }
@@ -190,6 +209,12 @@ class Locales
                 'yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun',
                 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr',
             ]]);
+        } elseif ($locale === 'uz-Cyrl') {
+            Carbon::setLocale('uz');
+            Carbon::getTranslator()->setMessages('uz', ['months' => [
+                'январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
+                'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь',
+            ]]);
         }
     }
 
@@ -202,9 +227,14 @@ class Locales
      */
     public static function manifestTexts(string $path): array
     {
-        $file = $path.'/lang/'.app()->getLocale().'.json';
-        $texts = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+        $result = [];
 
-        return is_array($texts) ? array_filter($texts, is_string(...)) : [];
+        foreach (self::chain([app()->getLocale()]) as $locale) {
+            $file = $path.'/lang/'.$locale.'.json';
+            $texts = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+            $result += is_array($texts) ? array_filter($texts, is_string(...)) : [];
+        }
+
+        return $result;
     }
 }

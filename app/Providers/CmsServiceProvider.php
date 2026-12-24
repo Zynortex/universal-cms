@@ -98,6 +98,8 @@ class CmsServiceProvider extends ServiceProvider
         // Повторно, потому что Carbon при загрузке выставляет свой язык сам.
         $this->app->make(Locales::class)->apply();
 
+        $this->app->make('translator')->determineLocalesUsing(Locales::chain(...));
+
         $this->app->make(MailSettings::class)->apply();
 
         // url() и route() ведут на страницы того же языка, что и открытая.

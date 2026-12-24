@@ -56,6 +56,11 @@ class LocaleTest extends TestCase
                 'admin' => ['Kontent', 'Sayt', 'Tizim', 'Sahifalar', 'Blog ruknlari', 'Mediafayllar', 'Sozlamalar'],
                 'modules' => ['Zip-arxivdan o‘rnatish', 'Yoqilgan', 'yangiliklar va maqolalar'],
             ]],
+            'uz-Cyrl' => ['uz-Cyrl', [
+                'home' => 'Сўнгги ёзувлар', 'blog' => 'Барча ёзувлар', 'date' => '2026-йил 5-март', 'missing' => 'Саҳифа топилмади',
+                'admin' => ['Контент', 'Сайт', 'Тизим', 'Саҳифалар', 'Блог рукнлари', 'Медиафайллар', 'Созламалар'],
+                'modules' => ['Zip-архивдан ўрнатиш', 'Ёқилган', 'янгиликлар ва мақолалар'],
+            ]],
         ];
     }
 
@@ -86,6 +91,7 @@ class LocaleTest extends TestCase
     #[TestWith(['en'])]
     #[TestWith(['ru'])]
     #[TestWith(['uz'])]
+    #[TestWith(['uz-Cyrl'])]
     public function test_every_admin_page_has_no_text_in_other_languages(string $locale): void
     {
         $this->switchTo($locale);
@@ -103,11 +109,14 @@ class LocaleTest extends TestCase
         foreach (array_unique($urls) as $url) {
             $html = $this->get($url)->assertOk()->getContent();
             // Названия языков в настройках и роль из теста всегда на своём языке.
-            $html = str_replace(['Русский', 'Тестовая роль'], '', html_entity_decode(json_decode('"'.addcslashes($html, "\"\\\n\r\t/").'"') ?? $html));
+            $html = str_replace(['Русский', 'Ўзбекча', 'O‘zbekcha', 'Тестовая роль'], '', html_entity_decode(json_decode('"'.addcslashes($html, "\"\\\n\r\t/").'"') ?? $html));
 
             $this->assertDoesNotMatchRegularExpression('/\b(admin|install|modules|permissions|blog::blog|pages::pages|forms::forms|seo::seo|search::search|gallery::gallery|content::content)\.[a-z_]+\.[a-z_]+(?=[<"\s])/', strip_tags($html), "Ключ без перевода: {$url}");
 
-            if ($locale !== 'ru') {
+            if ($locale === 'uz-Cyrl') {
+                preg_match_all('/\b(?:[a-z]+[‘’][a-z]+|va|uchun|bilan|qilish|sahifa)\b/iu', strip_tags((string) preg_replace('/<(script|style)\b.*?<\/\1>/is', '', $html)), $found);
+                $this->assertSame([], array_values(array_unique($found[0])), "Узбекский текст латиницей: {$url}");
+            } elseif ($locale !== 'ru') {
                 preg_match_all('/[^<>"]*[А-Яа-яЁё][^<>"]*/u', $html, $found);
                 $this->assertSame([], array_values(array_unique($found[0])), "Русский текст: {$url}");
             }
@@ -147,6 +156,7 @@ class LocaleTest extends TestCase
         $expected = [
             'en' => [['Home', 'About', 'Blog'], 'Administrator', 'Welcome', 'About'],
             'uz' => [['Bosh sahifa', 'Sayt haqida', 'Blog'], 'Administrator', 'Xush kelibsiz', 'Sayt haqida'],
+            'uz-Cyrl' => [['Бош саҳифа', 'Сайт ҳақида', 'Блог'], 'Администратор', 'Хуш келибсиз', 'Сайт ҳақида'],
         ];
 
         foreach ($expected as $locale => [$menu, $role, $post, $page]) {
@@ -231,7 +241,7 @@ class LocaleTest extends TestCase
             foreach (File::files($dir.'/en') as $file) {
                 $english = Arr::dot(require $file->getPathname());
 
-                foreach (['ru', 'uz'] as $locale) {
+                foreach (['ru', 'uz', 'uz-Cyrl'] as $locale) {
                     $texts = Arr::dot(require "{$dir}/{$locale}/{$file->getFilename()}");
                     $this->assertSame(array_keys($english), array_keys($texts), "{$dir}/{$locale}/{$file->getFilename()}");
 
@@ -241,7 +251,7 @@ class LocaleTest extends TestCase
                 }
             }
 
-            foreach (['ru', 'uz'] as $locale) {
+            foreach (['ru', 'uz', 'uz-Cyrl'] as $locale) {
                 if (is_dir($dir.'/../views') || is_file($dir.'/../module.json')) {
                     $this->assertIsArray(json_decode(File::get("{$dir}/{$locale}.json"), true));
                 }
@@ -250,7 +260,7 @@ class LocaleTest extends TestCase
 
         $validation = Arr::dot(trans('validation', locale: 'en'));
 
-        foreach (['ru', 'uz'] as $locale) {
+        foreach (['ru', 'uz', 'uz-Cyrl'] as $locale) {
             foreach (Arr::dot(require lang_path("{$locale}/validation.php")) as $key => $text) {
                 $this->assertArrayHasKey($key, $validation);
                 $this->assertSame([], array_diff($this->placeholders($text), $this->placeholders($validation[$key])), "{$locale}: {$key}");
