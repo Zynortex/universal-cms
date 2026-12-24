@@ -108,6 +108,18 @@ class ShopServiceProvider extends ModuleServiceProvider
 
 Если модель хранит HTML из редактора, добавьте преобразование `'body' => App\Cms\Content\CleanHtml::class`: оно убирает скрипты и другую опасную разметку при сохранении и при чтении, а форматирование оставляет. Свою разметку (например, видео) добавляйте в хуке `content.html`, он работает после очистки.
 
+Новые хуки в 0.1.3:
+
+- `admin.resources`: разделы админки, которые зависят от данных;
+- `content-types.fields`: свой вид поля для типов контента;
+- `entry.saving`, `entry.saved`, `entry.deleted`: события записей своих типов;
+- `translation.saved`, `translation.deleted`: события переводов;
+- `site.alternates`: изменить адреса открытой страницы на других языках;
+- `content.changed`: изменилось то, что видят посетители;
+- `page_cache.skip`, `page_cache.until`: не брать готовую страницу; когда готовые страницы устареют;
+- `api.resources`: свой раздел REST API;
+- `cms.updated`: действия после обновления CMS.
+
 Новые хуки в 0.1.2:
 
 - `theme.head`: добавить теги в `<head>` всех страниц, не меняя тему;
