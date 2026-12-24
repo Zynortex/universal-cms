@@ -1,0 +1,19 @@
+{
+    "Workshop": "Мастерская",
+    "An example theme: fields for the owner, own templates for the blog and for a module.": "Пример темы: поля для владельца, свои шаблоны для блога и для модуля.",
+    "Main menu": "Главное меню",
+    "Footer menu": "Меню в подвале",
+    "First screen": "Первый экран",
+    "Heading": "Заголовок",
+    "Empty: the name of the site.": "Пусто: название сайта.",
+    "Text": "Текст",
+    "Picture": "Картинка",
+    "Button text": "Текст кнопки",
+    "Button link": "Ссылка кнопки",
+    "Steps": "Этапы",
+    "How the work goes": "Как идёт работа",
+    "Title": "Название",
+    "Contacts": "Контакты",
+    "Block": "Блок",
+    "The shortcode of a form, for example [form contact].": "Шорткод формы, например [form contact]."
+}

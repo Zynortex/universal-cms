@@ -1,0 +1,13 @@
+{
+    "name": "price-list",
+    "title": "Price list",
+    "description": "An example module: a list of services with prices, a page, a shortcode, search and API.",
+    "version": "1.0.0",
+    "requires": {
+        "cms": "^0.1.3"
+    },
+    "provider": "Modules\\PriceList\\PriceListServiceProvider",
+    "permissions": {
+        "price-list.manage": "Price list"
+    }
+}

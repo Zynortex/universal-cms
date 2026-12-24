@@ -10,16 +10,16 @@ use App\Filament\Pages\Modules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Process;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\TestWith;
+use Tests\RunsOwnTests;
 use Tests\TestCase;
 use ZipArchive;
 
 /** Команды cms:make-module, cms:make-theme и cms:module pack. */
 class MakeCommandsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RunsOwnTests;
 
     protected string $path;
 
@@ -52,27 +52,7 @@ class MakeCommandsTest extends TestCase
         $this->artisan('cms:make-theme', ['name' => 'clean'])->assertSuccessful();
         $this->artisan('cms:make-theme', ['name' => 'my-theme', '--title' => 'Моя «тема»'])->assertSuccessful();
 
-        $folders = [$this->path.'/modules/shop', $this->path.'/modules/my-shop2', $this->path.'/themes/clean', $this->path.'/themes/my-theme'];
-
-        $commands = ['pint' => [PHP_BINARY, 'vendor/bin/pint', '--test', ...$folders]];
-
-        foreach ($folders as $folder) {
-            $commands[$folder] = [PHP_BINARY, 'vendor/bin/phpunit', '--configuration', 'phpunit.xml', $folder.'/tests'];
-        }
-
-        // Отдельные процессы со своей базой: в этом тесте открыта транзакция.
-        $results = Process::pool(function ($pool) use ($commands): void {
-            foreach ($commands as $name => $command) {
-                $pool->as($name)->path(base_path())->timeout(300)->env([
-                    'CMS_MODULES_PATH' => $this->path.'/modules', 'CMS_THEMES_PATH' => $this->path.'/themes',
-                    'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => ':memory:',
-                ])->command($command);
-            }
-        })->start()->wait();
-
-        foreach (array_keys($commands) as $name) {
-            $this->assertSame(0, $results[$name]->exitCode(), $name."\n".$results[$name]->output().$results[$name]->errorOutput());
-        }
+        $this->assertOwnTestsPass($this->path, ['modules/shop', 'modules/my-shop2', 'themes/clean', 'themes/my-theme']);
     }
 
     public function test_module_is_enabled_in_the_admin_panel_and_installed_from_its_zip(): void

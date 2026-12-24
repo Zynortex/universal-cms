@@ -1,6 +1,6 @@
 # Modules and themes
 
-For a first module, start with the [five-minute example](../README.md#write-a-module-in-5-minutes). `php artisan cms:make-module my-shop` and `php artisan cms:make-theme my-theme` create a working draft: the files described below, translations and a test.
+For a first module, start with [Your first module](developers.md). `php artisan cms:make-module my-shop` and `php artisan cms:make-theme my-theme` create a working draft: the files described below, translations and a test.
 
 ## Project layout
 
