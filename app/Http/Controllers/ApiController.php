@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Cms\Api\ApiError;
 use App\Cms\Api\ApiResource;
+use App\Cms\Content\Rows;
 use App\Cms\Hooks;
 use App\Cms\Locales;
 use App\Models\Menu;
@@ -76,7 +77,7 @@ class ApiController
     {
         $page = $this->number($request, 'page', 1, 100000);
         $perPage = $this->number($request, 'per_page', self::PER_PAGE, self::MAX_PER_PAGE);
-        $found = ($resource->query)()->paginate($perPage, page: $page);
+        $found = Rows::paginate(($resource->query)(), $perPage, page: $page);
         $link = fn (int $number) => $this->url($path).'?'.http_build_query(array_filter([
             'lang' => $language === $this->locales->default() ? null : $language,
             'page' => $number,

@@ -57,7 +57,9 @@ class PagesServiceProvider extends ModuleServiceProvider
                     Select::make('home_page_id')
                         ->label(__('pages::pages.settings.home_page'))
                         ->placeholder(__('pages::pages.settings.home_default'))
-                        ->options(fn () => Page::query()->published()->orderBy('title')->pluck('title', 'id'))
+                        ->options(fn () => Page::query()->published()->orderBy('title')->limit(50)->pluck('title', 'id'))
+                        ->getSearchResultsUsing(fn (string $search) => Page::query()->published()->where('title', 'like', '%'.addcslashes($search, '%_\\').'%')->orderBy('title')->limit(50)->pluck('title', 'id')->all())
+                        ->getOptionLabelUsing(fn ($value) => Page::query()->published()->whereKey($value)->value('title'))
                         ->searchable(),
                 ]),
         ]);

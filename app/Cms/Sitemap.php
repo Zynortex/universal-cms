@@ -2,6 +2,7 @@
 
 namespace App\Cms;
 
+use App\Cms\Content\Rows;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -114,7 +115,7 @@ class Sitemap
             $key = $query->getQuery()->getGrammar()->wrap($query->getModel()->getQualifiedKeyName());
 
             // Деление нацело базы понимают по-разному, а вычитание остатка одинаково.
-            $result[$name] = $query->toBase()
+            $result[$name] = Rows::light($query)
                 ->selectRaw("({$key} - {$key} % {$size}) / {$size} as part, count(*) as urls")
                 ->groupByRaw('part')->orderByRaw('part')->get()
                 ->mapWithKeys(fn (object $row) => [(int) $row->part => (int) $row->urls])->all();

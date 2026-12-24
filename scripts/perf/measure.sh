@@ -29,7 +29,7 @@ if [ ! -f storage/perf-ready ]; then
     [ -f storage/perf-ready ]
 fi
 
-php artisan migrate --force --quiet
+SECONDS=0; php artisan migrate --force --quiet; echo "migrations: $SECONDS s"
 # The provider with the measurements exists only in this copy.
 grep -q PerfProvider bootstrap/providers.php || sed -i 's#^return \[#require_once __DIR__."/../scripts/perf/PerfProvider.php";\n\nreturn [\n    Perf\\PerfProvider::class,#' bootstrap/providers.php
 php artisan view:cache --quiet
