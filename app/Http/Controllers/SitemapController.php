@@ -2,23 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Cms\Hooks;
-use App\Cms\Locales;
+use App\Cms\Sitemap;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class SitemapController
 {
-    /** Модули добавляют адреса через фильтр "sitemap.urls": [['loc' => ..., 'lastmod' => ...], ...]. На сайте с несколькими языками он вызывается для каждого. */
-    public function __invoke(Hooks $hooks, Locales $locales): Response
+    /** Весь список одним файлом, а на большом сайте оглавление: его части открываются по адресу /sitemap.xml?part=... */
+    public function __invoke(Request $request, Sitemap $sitemap): Response
     {
-        $urls = [];
+        $part = $request->query('part');
 
-        foreach (array_keys($locales->languages()) as $locale) {
-            $urls = [...$urls, ...$locales->within($locale, fn () => $hooks->filter('sitemap.urls', [['loc' => url('/')]]))];
+        if (is_string($part) && $part !== '') {
+            $urls = $sitemap->part($part);
+            abort_if($urls === [], 404);
+        } elseif ($parts = $sitemap->parts()) {
+            return $this->xml('cms.sitemap-index', ['parts' => $parts]);
         }
 
-        return response()
-            ->view('cms.sitemap', ['urls' => collect($urls)->unique('loc')])
-            ->header('Content-Type', 'application/xml; charset=UTF-8');
+        return $this->xml('cms.sitemap', ['urls' => $urls ?? $sitemap->all()]);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    protected function xml(string $view, array $data): Response
+    {
+        return response()->view($view, $data)->header('Content-Type', 'application/xml; charset=UTF-8');
     }
 }

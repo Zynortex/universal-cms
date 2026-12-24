@@ -6,6 +6,7 @@ use App\Cms\Cache\PageCache;
 use App\Cms\Content\SearchQuery;
 use App\Cms\Hooks;
 use App\Cms\Modules\ModuleServiceProvider;
+use App\Cms\SitemapSource;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\Content\Filament\Resources\Entries\EntryResource;
@@ -60,20 +61,15 @@ class ContentServiceProvider extends ModuleServiceProvider
             ]), array_filter(app(Types::class)->all(), fn (ContentType $type) => $type->home_count > 0))),
         ]);
 
-        $hooks->addFilter('sitemap.urls', function (array $urls): array {
-            foreach (app(Types::class)->all() as $type) {
-                if ($type->has_archive) {
-                    $urls[] = ['loc' => $type->url()];
-                }
+        $hooks->addFilter('sitemap.urls', fn (array $urls) => [
+            ...$urls,
+            ...array_values(array_map(fn (ContentType $type) => ['loc' => $type->url()], array_filter(app(Types::class)->all(), fn (ContentType $type) => $type->has_archive))),
+        ]);
 
-                // Без данных полей: на большом каталоге они не поместились бы в память.
-                foreach (Entry::query()->ofType($type->key)->published()->select('id', 'type', 'slug', 'updated_at')->get() as $entry) {
-                    $urls[] = ['loc' => $entry->url(), 'lastmod' => $entry->updated_at];
-                }
-            }
-
-            return $urls;
-        });
+        $hooks->addFilter('sitemap.sources', fn (array $sources) => $sources + array_combine(
+            array_map(fn (string $key) => 'entries-'.$key, $types = array_keys(app(Types::class)->all())),
+            array_map(fn (string $key) => new SitemapSource(fn () => Entry::query()->ofType($key)->published(), ['type', 'slug']), $types),
+        ));
 
         $hooks->addFilter('search.results', fn (array $results, SearchQuery $query) => [
             ...$results,

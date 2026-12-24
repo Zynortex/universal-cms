@@ -25,7 +25,7 @@ class GalleryServiceProvider extends ModuleServiceProvider
         ));
 
         $hooks->addFilter('sitemap.urls', function (array $urls): array {
-            $albums = Album::query()->published()->get();
+            $albums = Album::query()->published()->get(['id', 'slug', 'updated_at']);
 
             return $albums->isEmpty() ? $urls : [
                 ...$urls,
