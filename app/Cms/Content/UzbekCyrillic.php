@@ -50,13 +50,13 @@ class UzbekCyrillic
         'akvarel' => 'акварель', 'gospital' => 'госпиталь', 'lager' => 'лагерь', 'sekretar' => 'секретарь', 'slesar' => 'слесарь', 'apelsin' => 'апельсин', 'balzam' => 'бальзам', 'palto' => 'пальто', 'pult' => 'пульт', 'kult=' => 'культ', 'kultura' => 'культура',
         'rezultat' => 'результат', 'fakultet' => 'факультет', 'konsultat' => 'консультат', 'konsultant' => 'консультант', 'multi' => 'мульти', 'multfilm' => 'мультфильм', 'ultra' => 'ультра', 'alternativ' => 'альтернатив', 'almanax' => 'альманах', 'alfa' => 'альфа',
         'kalkulyat' => 'калькулят', 'bilyard' => 'бильярд', 'vals=' => 'вальс', 'portfel' => 'портфель', 'polsha' => 'польша', 'interval' => 'интервал', 'intervyu' => 'интервью', 'karyer' => 'карьер', 'kuryer' => 'курьер', 'premyer' => 'премьер', 'interyer' => 'интерьер', 'subtitr' => 'субтитр',
-        'batalyon' => 'батальон', 'pavilyon' => 'павильон', 'pochtalyon' => 'почтальон', 'bulyon' => 'бульон', 'nyu-york' => 'нью-йорк', 'yanvar' => 'январь', 'fevral' => 'февраль', 'aprel' => 'апрель', 'iyun' => 'июнь', 'iyul' => 'июль', 'sentabr' => 'сентябрь', 'sentyabr' => 'сентябрь',
+        'batalyon' => 'батальон', 'pavilyon' => 'павильон', 'pochtalyon' => 'почтальон', 'bulyon' => 'бульон', 'nyu=' => 'нью', 'york=' => 'йорк', 'yanvar' => 'январь', 'fevral' => 'февраль', 'aprel' => 'апрель', 'iyun' => 'июнь', 'iyul' => 'июль', 'sentabr' => 'сентябрь', 'sentyabr' => 'сентябрь',
         'oktabr' => 'октябрь', 'oktyabr' => 'октябрь', 'noyabr' => 'ноябрь', 'dekabr' => 'декабрь', 'gotye=' => 'готье',
         // твёрдый знак
         'obyekt' => 'объект', 'subyekt' => 'субъект', 'podyezd' => 'подъезд', 'syezd' => 'съезд', 'syomka' => 'съёмка',
         // "ц", которую в латинице пишут как s
         'konsert' => 'концерт', 'konsepsiya' => 'концепция', 'konsern' => 'концерн', 'sirk=' => 'цирк', 'sirkul' => 'циркул', 'sement' => 'цемент', 'sentner' => 'центнер', 'sentr' => 'центр', 'silindr' => 'цилиндр', 'sikl' => 'цикл', 'sitata' => 'цитата',
-        'senzura' => 'цензура', 'sellofan' => 'целлофан', 'sivilizatsiya' => 'цивилизация', 'protsent' => 'процент', 'prosent' => 'процент', 'inersiya' => 'инерция', 'porsiya' => 'порция', 'proporsiya' => 'пропорция', 'kommersiya' => 'коммерция', 'shveytsariya' => 'швейцария', 'platskart' => 'плацкарт', 'abzats' => 'абзац', 'matritsa' => 'матрица',
+        'senzura' => 'цензура', 'sellofan' => 'целлофан', 'sivilizatsiya' => 'цивилизация', 'protsent' => 'процент', 'prosent' => 'процент', 'inersiya' => 'инерция', 'porsiya' => 'порция', 'proporsiya' => 'пропорция', 'kommersiya' => 'коммерция', 'shveytsariya' => 'швейцария', 'platskart' => 'плацкарт', 'abzats' => 'абзац', 'detsi' => 'деци', 'tsirk' => 'цирк', 'matritsa' => 'матрица',
         // "нсия", а не "нция"
         'pensiya' => 'пенсия', 'ekspansiya' => 'экспансия', 'refleksiya' => 'рефлексия',
         // "йо" и "е"
@@ -190,6 +190,9 @@ class UzbekCyrillic
 
     protected function native(string $word): string
     {
+        // Сокращение, у которого из двух букв sh заглавная только первая: AQSh, AQShda.
+        $word = (string) preg_replace('/^(\p{Lu}+[SC])h(?=$|\p{Ll})/u', '$1H', $word);
+
         // Сокращение с окончанием или с маленькими буквами внутри: каждую часть пишем в её регистре.
         if (preg_match('/^(.*\p{Ll})(\p{Lu}.*)$/u', $word, $found) || preg_match('/^(\p{Lu}{2,})(\p{Ll}.*)$/u', $word, $found) && ! preg_match('/^(?:SH|CH|YA|YO|YU|YE)\p{Ll}/u', $word)) {
             return $this->native($found[1]).$this->native($found[2]);
