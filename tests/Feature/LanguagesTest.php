@@ -48,6 +48,34 @@ class LanguagesTest extends TestCase
         $this->assertSame(url('/blog'), route('blog.index'));
     }
 
+    public function test_uzbek_in_cyrillic_has_its_own_addresses(): void
+    {
+        $this->multilingual(['uz', 'uz-Cyrl']);
+
+        $response = $this->get('/uz-Cyrl/blog')->assertOk()
+            ->assertSee('<html lang="uz-Cyrl"', false)
+            ->assertSee('<link rel="canonical" href="'.url('/uz-Cyrl/blog').'">', false)
+            ->assertSee('action="'.url('/uz-Cyrl/search').'"', false);
+
+        foreach (['ru' => '/blog', 'uz' => '/uz/blog', 'uz-Cyrl' => '/uz-Cyrl/blog'] as $locale => $path) {
+            $response->assertSee('<link rel="alternate" hreflang="'.$locale.'" href="'.url($path).'">', false);
+        }
+
+        $this->get('/uz/blog')->assertSee('<a href="'.url('/uz-Cyrl/blog').'" lang="uz-Cyrl"', false)->assertSee('Ўзбекча');
+        $this->get('/sitemap.xml')->assertSee('<loc>'.url('/uz-Cyrl/blog').'</loc>', false)->assertSee('<loc>'.url('/uz/blog').'</loc>', false);
+    }
+
+    #[TestWith(['/uz-cyrl', '/uz-Cyrl'])]
+    #[TestWith(['/uz-cyrl/', '/uz-Cyrl'])]
+    #[TestWith(['/UZ-CYRL/blog?page=2', '/uz-Cyrl/blog?page=2'])]
+    #[TestWith(['/uz-cyrl//evil.example', '/uz-Cyrl/evil.example'])]
+    public function test_language_code_in_other_letters_leads_to_the_right_address(string $typed, string $address): void
+    {
+        $this->multilingual(['uz-Cyrl']);
+
+        $this->call('GET', $typed)->assertStatus(301)->assertHeader('Location', $address);
+    }
+
     public function test_main_language_has_one_address(): void
     {
         $this->multilingual();

@@ -9,7 +9,7 @@
 @endif
 <meta property="og:type" content="{{ $meta['type'] }}">
 <meta property="og:site_name" content="{{ cms_setting('site_name') }}">
-<meta property="og:locale" content="{{ ['en' => 'en_US', 'ru' => 'ru_RU', 'uz' => 'uz_UZ'][app()->getLocale()] ?? app()->getLocale() }}">
+<meta property="og:locale" content="{{ ['en' => 'en_US', 'ru' => 'ru_RU', 'uz' => 'uz_UZ', 'uz-Cyrl' => 'uz_UZ'][app()->getLocale()] ?? app()->getLocale() }}">
 <meta property="og:title" content="{{ $meta['title'] }}">
 <meta property="og:url" content="{{ $meta['url'] }}">
 @if ($meta['description'])

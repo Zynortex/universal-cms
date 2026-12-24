@@ -142,6 +142,7 @@ For the next version raise `version` in `module.json` and pack again: the site i
 | All hooks with their arguments | [Hooks](api-v1.md#hooks) |
 | What stays the same in the next versions and what may change | [The stable API](api-v1.md) |
 | Admin sections, HTML from the editor, mail, search | [Modules and themes](extending.md) |
+| Texts in Uzbek Cyrillic, made from the Latin ones | `php artisan cms:transliterate modules/opening-hours`, see [Uzbek in Cyrillic](languages.md#uzbek-in-cyrillic) |
 | Translated records of your module | [Languages](languages.md) |
 | History and drafts for your records | [History, drafts and scheduled publishing](revisions.md) |
 | New kinds of content without code | [Content types](content-types.md) |

@@ -1,0 +1,19 @@
+{
+    "Workshop": "Устахона",
+    "An example theme: fields for the owner, own templates for the blog and for a module.": "Мавзу намунаси: эгаси учун майдонлар, блог ва модуль учун алоҳида шаблонлар.",
+    "Main menu": "Асосий меню",
+    "Footer menu": "Пастки меню",
+    "First screen": "Биринчи экран",
+    "Heading": "Сарлавҳа",
+    "Empty: the name of the site.": "Бўш бўлса: сайт номи.",
+    "Text": "Матн",
+    "Picture": "Расм",
+    "Button text": "Тугма матни",
+    "Button link": "Тугма ҳаволаси",
+    "Steps": "Босқичлар",
+    "How the work goes": "Иш қандай боради",
+    "Title": "Номи",
+    "Contacts": "Контактлар",
+    "Block": "Блок",
+    "The shortcode of a form, for example [form contact].": "Форма шорткоди, масалан [form contact]."
+}

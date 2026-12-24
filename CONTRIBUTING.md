@@ -40,7 +40,7 @@ GitHub Actions runs the same checks for every pull request, on SQLite, MySQL and
 2. Cover new behaviour with a test in `tests/Feature`.
 3. Do not break the module API (hooks, `module.json`, `ModuleServiceProvider`) without discussing it in an issue: other people's modules depend on it.
 4. Remember the hosting: the CMS must work on ordinary PHP hosting without SSH, Composer, Node.js or Redis on the server. Do not add dependencies that need them.
-5. Do not write interface texts in the code. Put them into `lang/` in English, Russian and Uzbek: a test checks that every language has the same keys. If you do not speak one of the languages, say so in the pull request and we will help.
+5. Do not write interface texts in the code. Put them into `lang/` in English, Russian and Uzbek, then run `php artisan cms:transliterate` for Uzbek in Cyrillic: a test checks that every language has the same keys. If you do not speak one of the languages, say so in the pull request and we will help.
 6. Do not commit `.env`, databases, uploaded files or the `vendor` folder.
 
 ## Your own module or theme
