@@ -2,7 +2,7 @@
 
 return [
     // Версия ядра. Модули указывают совместимость с ней в module.json ("requires.cms").
-    'version' => '0.1.3',
+    'version' => '0.1.4',
 
     // Откуда скачивать новые версии: ссылка на странице обновления.
     'releases_url' => 'https://github.com/bh-herbs/universal-cms/releases',
